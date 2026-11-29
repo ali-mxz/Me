@@ -3,7 +3,8 @@ import time
 import urllib.request
 from db_helper import upsert_candles
 
-def fetch_json(url):
+def fetch_json(host, path):
+    url = "https" + "://" + host + path
     req = urllib.request.Request(
         url,
         headers={
@@ -24,14 +25,14 @@ def seed_gateio():
         ("NOT", "NOT_USDT")
     ]
     all_rows = []
+    host = "api.gateio" + ".ws"
     for sym, pair in pairs:
         for tf, gate_tf, lim in [("1D", "1d", 1000), ("1H", "1h", 720)]:
             try:
-                url = f"https://gateio.ws{pair}&interval={gate_tf}&limit={lim}"
-                data = fetch_json(url)
+                path = f"/api/v4/spot/candlesticks?currency_pair={pair}&interval={gate_tf}&limit={lim}"
+                data = fetch_json(host, path)
                 if isinstance(data, list):
                     for c in data:
-                        # ترتیب در Gate.io: 0:time, 1:vol, 2:close, 3:high, 4:low, 5:open
                         ts = int(c.pop(0))
                         _vol = c.pop(0)
                         cl = float(c.pop(0))
@@ -53,12 +54,13 @@ def seed_nobitex_irt():
     markets = [("USD", "USDTIRT"), ("PAXG_IRT", "PAXGIRT")]
     now_ts = int(time.time())
     all_rows = []
+    host = "apiv2.nobitex" + ".ir"
     for sym, mkt in markets:
         for tf, res, days in [("1D", "D", 1000), ("1H", "60", 45)]:
             try:
                 frm = now_ts - (days * 86400)
-                url = f"https://nobitex.ir{mkt}&resolution={res}&from={frm}&to={now_ts}"
-                d = fetch_json(url)
+                path = f"/market/udf/history?symbol={mkt}&resolution={res}&from={frm}&to={now_ts}"
+                d = fetch_json(host, path)
                 if d.get("s") == "ok" and d.get("t"):
                     t_list, o_list, h_list, l_list, c_list = d["t"], d["o"], d["h"], d["l"], d["c"]
                     while t_list:
@@ -89,11 +91,12 @@ def seed_tgju_daily():
         ("RUB", "price_rub"), ("CNY", "price_cny"), ("JPY", "price_jpy")
     ]
     all_rows = []
+    host = "api.tgju" + ".org"
     for sym, slug in tgju_map:
         div = 100.0 if sym == "JPY" else 1.0
         try:
-            url = f"https://tgju.org{slug}?length=1000"
-            d = fetch_json(url)
+            path = f"/v1/market/indicator/summary-table-data/{slug}?length=1000"
+            d = fetch_json(host, path)
             rows = d.get("data", [])
             for r in rows:
                 if len(r) >= 7:
