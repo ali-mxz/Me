@@ -9,34 +9,33 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.environ.get("CHANNEL_ID", "").strip()
 MINI_APP_BASE = "https://t.me" + "/watchlizardbot/chart?startapp="
 
-# (پرچم, کد انگلیسی, نماد تک‌کاراکتری, کلید در TGJU, کد ارز جهانی, نوع محاسبه, نماد چارت)
+# (آیکون, کد نمایشی, نماد تک‌کاراکتری, کلید TGJU, ضریب تقسیم TGJU, کد ارز جهانی, نوع محاسبه, نماد چارت)
 ITEMS = [
-    ("🇺🇸", "USD", "$", "price_dollar_rl", "USD", "one", "FX_IDC_USDIRR"),
-    ("🇪🇺", "EUR", "€", "price_eur", "EUR", "to_usd", "FX_IDC_EURUSD"),
-    ("🇬🇧", "GBP", "£", "price_gbp", "GBP", "to_usd", "FX_IDC_GBPUSD"),
-    ("🇨🇭", "CHF", "₣", "price_chf", "CHF", "per_usd", "FX_IDC_USDCHF"),
-    ("🇦🇪", "AED", "", "price_aed", "AED", "per_usd", "FX_IDC_USDAED"),
-    ("🇹🇷", "TRY", "₺", "price_try", "TRY", "per_usd", "FX_IDC_USDTRY"),
-    ("🇯🇵", "JPY", "¥", "price_jpy", "JPY", "per_usd", "FX_IDC_USDJPY"),
-    ("🇨🇳", "CNY", "¥", "price_cny", "CNY", "per_usd", "FX_IDC_USDCNY"),
-    ("🇷🇺", "RUB", "₽", "price_rub", "RUB", "per_usd", "FX_IDC_USDRUB"),
-    ("🇰🇼", "KWD", "", "price_kwd", "KWD", "to_usd", "FX_IDC_KWDUSD"),
-    ("🇲🇾", "MYR", "", "price_myr", "MYR", "per_usd", "FX_IDC_USDMYR"),
-    ("🇵🇰", "PKR", "₨", "price_pkr", "PKR", "per_usd", "FX_IDC_USDPKR"),
-    ("🇦🇺", "AUD", "", "price_aud", "AUD", "to_usd", "FX_IDC_AUDUSD"),
-    ("🇳🇿", "NZD", "", "price_nzd", "NZD", "to_usd", "FX_IDC_NZDUSD"),
-    ("🇨🇦", "CAD", "", "price_cad", "CAD", "per_usd", "FX_IDC_USDCAD"),
-    ("🇸🇬", "SGD", "", "price_sgd", "SGD", "per_usd", "FX_IDC_USDSGD"),
-    ("🇳🇴", "NOK", "", "price_nok", "NOK", "per_usd", "FX_IDC_USDNOK"),
-    ("🇸🇪", "SEK", "", "price_sek", "SEK", "per_usd", "FX_IDC_USDSEK"),
-    ("🇩🇰", "DKK", "", "price_dkk", "DKK", "per_usd", "FX_IDC_USDDKK"),
-    ("🪙", "EMAMI", "", "sekee", "XAU", "gold", "TVC_GOLD"),
-    ("🪙", "BAHAR", "", "sekeb", "XAU", "gold", "TVC_GOLD"),
-    ("🪙", "NIM", "", "nim", "XAU", "gold", "TVC_GOLD"),
-    ("🪙", "ROB", "", "rob", "XAU", "gold", "TVC_GOLD"),
-    ("🪙", "GERAMI", "", "gerami", "XAU", "gold", "TVC_GOLD"),
-    ("🧈", "GOLD18", "", "geram18", "XAU", "gold", "TVC_GOLD"),
-    ("🟨", "ABSHODEH", "", "mesghal", "XAU", "gold", "TVC_GOLD"),
+    ("🇺🇸", "USD", "$", "price_dollar_rl", 1.0, "USD", "one", "FX_IDC_USDIRR"),
+    ("🇪🇺", "EUR", "€", "price_eur", 1.0, "EUR", "to_usd", "FX_IDC_EURUSD"),
+    ("🇬🇧", "GBP", "£", "price_gbp", 1.0, "GBP", "to_usd", "FX_IDC_GBPUSD"),
+    ("🇨🇭", "CHF", "₣", "price_chf", 1.0, "CHF", "per_usd", "FX_IDC_USDCHF"),
+    ("🇹🇷", "TRY", "₺", "price_try", 1.0, "TRY", "per_usd", "FX_IDC_USDTRY"),
+    ("🇯🇵", "JPY", "¥", "price_jpy", 100.0, "JPY", "per_usd", "FX_IDC_USDJPY"),
+    ("🇨🇳", "CNY", "¥", "price_cny", 1.0, "CNY", "per_usd", "FX_IDC_USDCNY"),
+    ("🇷🇺", "RUB", "₽", "price_rub", 1.0, "RUB", "per_usd", "FX_IDC_USDRUB"),
+    ("🇦🇪", "AED", "", "price_aed", 1.0, "AED", "per_usd", "FX_IDC_USDAED"),
+    ("🇰🇼", "KWD", "", "price_kwd", 1.0, "KWD", "per_usd", "FX_IDC_USDKWD"),
+    ("🇲🇾", "MYR", "", "price_myr", 1.0, "MYR", "per_usd", "FX_IDC_USDMYR"),
+    ("🇵🇰", "PKR", "", "price_pkr", 1.0, "PKR", "per_usd", "FX_IDC_USDPKR"),
+    ("🇦🇺", "AUD", "", "price_aud", 1.0, "AUD", "to_usd", "FX_IDC_AUDUSD"),
+    ("🇳🇿", "NZD", "", "price_nzd", 1.0, "NZD", "to_usd", "FX_IDC_NZDUSD"),
+    ("🇨🇦", "CAD", "", "price_cad", 1.0, "CAD", "per_usd", "FX_IDC_USDCAD"),
+    ("🇸🇬", "SGD", "", "price_sgd", 1.0, "SGD", "per_usd", "FX_IDC_USDSGD"),
+    ("🇳🇴", "NOK", "", "price_nok", 1.0, "NOK", "per_usd", "FX_IDC_USDNOK"),
+    ("🇸🇪", "SEK", "", "price_sek", 1.0, "SEK", "per_usd", "FX_IDC_USDSEK"),
+    ("🇩🇰", "DKK", "", "price_dkk", 1.0, "DKK", "per_usd", "FX_IDC_USDDKK"),
+    ("🟡", "EMAMI", "", "sekee", 1.0, "XAU", "gold", "TVC_GOLD"),
+    ("🟡", "BAHAR", "", "sekeb", 1.0, "XAU", "gold", "TVC_GOLD"),
+    ("🟡", "Half", "", "nim", 1.0, "XAU", "gold", "TVC_GOLD"),
+    ("🟡", "QTR", "", "rob", 1.0, "XAU", "gold", "TVC_GOLD"),
+    ("🧈", "GOLD18", "", "geram18", 1.0, "XAU", "gold", "TVC_GOLD"),
+    ("🟨", "Mithq", "", "mesghal", 1.0, "XAU", "gold", "TVC_GOLD"),
 ]
 
 def to_arabic(s):
@@ -103,6 +102,7 @@ def fmt_rate(val, mode):
         if val >= 10:
             return f"{val:,.1f}"
         return f"{val:,.2f}"
+    # حالت per_usd (هر 1 دلار چند واحد از این ارز است)
     if val >= 100:
         return f"{val:,.0f}"
     if val >= 10:
@@ -111,7 +111,7 @@ def fmt_rate(val, mode):
 
 def pad_left(label):
     w = sum(0.5 if c in "I1()." else (1.05 if c in "WMGO" else 0.85) for c in label)
-    return "\u2006" * max(1, round((9.5 - w) * 2))
+    return "\u2006" * max(1, round((7.2 - w) * 2))
 
 def build_post(tgju, fx_rates, fallback_usd):
     now = datetime.now(timezone(timedelta(hours=3, minutes=30)))
@@ -126,36 +126,43 @@ def build_post(tgju, fx_rates, fallback_usd):
     if usd_toman <= 10000:
         usd_toman = fallback_usd
 
-    for flag, code, sym, tgju_key, fx_code, mode, tv_param in ITEMS:
+    for flag, code, sym, tgju_key, div_factor, fx_code, mode, tv_param in ITEMS:
         obj = tgju.get(tgju_key, {})
-        toman_val = parse_num(obj.get("p")) / 10.0
+        # قیمت معاملاتی بازار ایران به تومان (با تقسیم بر 10 برای ریال و div_factor برای ارزهایی مثل 100 ین)
+        toman_val = (parse_num(obj.get("p")) / 10.0) / div_factor
 
+        # درصد تغییر ۲۴ ساعته از TGJU
         dp = parse_num(obj.get("dp"))
         dt = str(obj.get("dt", "")).lower()
         if dt == "low" and dp > 0:
             dp = -dp
 
-        if toman_val <= 0 and usd_toman > 0 and fx_code in fx_rates and fx_rates[fx_code] > 0:
-            if mode == "per_usd":
-                toman_val = usd_toman / float(fx_rates[fx_code])
-            elif mode == "to_usd":
-                toman_val = usd_toman * (1.0 / float(fx_rates[fx_code]))
+        # محاسبه یا تکمیل نرخ جهانی و قیمت تومانی به صورت کاملاً سازگار
+        fx_per_usd = float(fx_rates[fx_code]) if (fx_code in fx_rates and fx_rates[fx_code] > 0) else 0.0
+
+        if toman_val <= 0 and usd_toman > 0 and fx_per_usd > 0:
+            toman_val = usd_toman / fx_per_usd
 
         rate_val = 0.0
         if mode == "one":
             rate_val = 1.0
         elif mode == "per_usd":
-            if fx_code in fx_rates and fx_rates[fx_code] > 0:
-                rate_val = float(fx_rates[fx_code])
+            # اولویت با نرخ دقیق جهانی (1 USD = X Currency)، در غیر این صورت نسبت قیمت تومانی
+            if fx_per_usd > 0:
+                rate_val = fx_per_usd
             elif toman_val > 0 and usd_toman > 0:
                 rate_val = usd_toman / toman_val
-        elif mode in ("to_usd", "gold"):
+        elif mode == "to_usd":
+            # ارزش دلاری هر واحد ارز (مثلاً 1 EUR = 1.08 USD)
+            if fx_per_usd > 0:
+                rate_val = 1.0 / fx_per_usd
+            elif toman_val > 0 and usd_toman > 0:
+                rate_val = toman_val / usd_toman
+        elif mode == "gold":
+            # ارزش دلاری هر سکه/گرم طلا با لحاظ حباب بازار ایران
             if toman_val > 0 and usd_toman > 0:
                 rate_val = toman_val / usd_toman
-            elif mode == "to_usd" and fx_code in fx_rates and fx_rates[fx_code] > 0:
-                rate_val = 1.0 / float(fx_rates[fx_code])
 
-        # ساخت برچسب چپ فقط با نمادهای تک‌کاراکتری و لینک کردن به چارت مینی‌اپ
         left_label = f"{code} {sym}" if sym else code
         g1 = pad_left(left_label)
         app_url = f"{MINI_APP_BASE}{tv_param}"
@@ -183,7 +190,7 @@ def build_post(tgju, fx_rates, fallback_usd):
             irt_display = "—"
 
         irt_sep = "\u200a" if toman_val >= 100_000_000 else "\u2009"
-        lines.append(f"{flag}{linked_label}{g1}{rate_part}\u2006{pct}{dot}\u2006\u200eتومن{irt_sep}\u200e{irt_display}")
+        lines.append(f"{flag}{linked_label}{g1}{rate_part}\u2002{pct}{dot}\u2006\u200eتومن{irt_sep}\u200e{irt_display}")
 
     return "\n".join(lines)
 
