@@ -10,7 +10,8 @@ def upsert_candles(rows):
         print("Missing SUPABASE_URL or SUPABASE_KEY")
         return False
 
-    endpoint = f"{SUPABASE_URL}/rest/v1/candles?on_conflict=symbol,timeframe,time"
+    base = SUPABASE_URL[:-8] if SUPABASE_URL.endswith("/rest/v1") else SUPABASE_URL
+    endpoint = f"{base}/rest/v1/candles?on_conflict=symbol,timeframe,time"
     headers = {
         "apikey": SUPABASE_KEY,
         "Content-Type": "application/json",
