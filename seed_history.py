@@ -15,7 +15,6 @@ def fetch_json(url):
         return json.loads(r.read().decode("utf-8"))
 
 def seed_gateio():
-    """دریافت تاریخچه کندل‌های روزانه (1D) و ساعتی (1H) کریپتوها از Gate.io"""
     pairs = [
         ("BTC", "BTC_USDT"), ("ETH", "ETH_USDT"), ("XRP", "XRP_USDT"),
         ("SOL", "SOL_USDT"), ("PAXG", "PAXG_USDT"), ("GRAM", "TON_USDT"),
@@ -32,23 +31,25 @@ def seed_gateio():
                 data = fetch_json(url)
                 if isinstance(data, list):
                     for c in data:
+                        # ترتیب در Gate.io: 0:time, 1:vol, 2:close, 3:high, 4:low, 5:open
+                        ts = int(c.pop(0))
+                        _vol = c.pop(0)
+                        cl = float(c.pop(0))
+                        hi = float(c.pop(0))
+                        lo = float(c.pop(0))
+                        op = float(c.pop(0))
                         all_rows.append({
-                            "symbol": sym,
-                            "timeframe": tf,
-                            "time": int(c[0]),
-                            "open": float(c[5]),
-                            "high": float(c[3]),
-                            "low": float(c[4]),
-                            "close": float(c[2])
+                            "symbol": sym, "timeframe": tf, "time": ts,
+                            "open": op, "high": hi, "low": lo, "close": cl
                         })
-                print(f"Gateio {sym} {tf}: OK")
-                time.sleep(0.2)
+                print(f"Gateio {sym} {tf}: OK ({len(data)} rows)")
+                time.sleep(0.15)
             except Exception as e:
                 print(f"Gateio {sym} {tf} Err: {e}")
-    upsert_candles(all_rows)
+    res = upsert_candles(all_rows)
+    print(f"Gateio Upsert Result: {res} | Total rows: {len(all_rows)}")
 
 def seed_nobitex_irt():
-    """دریافت تاریخچه تتر تومانی (USD) و طلای تومانی از آرشیو نوبیتکس"""
     markets = [("USD", "USDTIRT"), ("PAXG_IRT", "PAXGIRT")]
     now_ts = int(time.time())
     all_rows = []
@@ -59,24 +60,24 @@ def seed_nobitex_irt():
                 url = f"https://nobitex.ir{mkt}&resolution={res}&from={frm}&to={now_ts}"
                 d = fetch_json(url)
                 if d.get("s") == "ok" and d.get("t"):
-                    for i in range(len(d["t"])):
-                        # تبدیل ریال به تومان (تقسیم بر 10)
+                    t_list, o_list, h_list, l_list, c_list = d["t"], d["o"], d["h"], d["l"], d["c"]
+                    while t_list:
                         all_rows.append({
                             "symbol": sym,
                             "timeframe": tf,
-                            "time": int(d["t"][i]),
-                            "open": float(d["o"][i]) / 10.0,
-                            "high": float(d["h"][i]) / 10.0,
-                            "low": float(d["l"][i]) / 10.0,
-                            "close": float(d["c"][i]) / 10.0
+                            "time": int(t_list.pop(0)),
+                            "open": float(o_list.pop(0)) / 10.0,
+                            "high": float(h_list.pop(0)) / 10.0,
+                            "low": float(l_list.pop(0)) / 10.0,
+                            "close": float(c_list.pop(0)) / 10.0
                         })
                 print(f"Nobitex {sym} {tf}: OK")
             except Exception as e:
                 print(f"Nobitex {sym} {tf} Err: {e}")
-    upsert_candles(all_rows)
+    res = upsert_candles(all_rows)
+    print(f"Nobitex Upsert Result: {res} | Total rows: {len(all_rows)}")
 
 def seed_tgju_daily():
-    """دریافت آرشیو روزانه چندساله سکه، طلا و ارزها از TGJU"""
     tgju_map = [
         ("Emami", "sekee"), ("Bahar", "sekeb"), ("Half", "nim"),
         ("Qtr", "rob"), ("Mithqal", "mesghal"), ("Gold18", "geram18"),
@@ -95,13 +96,14 @@ def seed_tgju_daily():
             d = fetch_json(url)
             rows = d.get("data", [])
             for r in rows:
-                # ستون 0: باز، 1: کمترین، 2: بیشترین، 3: پایانی، 6: تاریخ میلادی
                 if len(r) >= 7:
-                    o = float(str(r[0]).replace(",", "")) / (10.0 * div)
-                    l = float(str(r[1]).replace(",", "")) / (10.0 * div)
-                    h = float(str(r[2]).replace(",", "")) / (10.0 * div)
-                    c = float(str(r[3]).replace(",", "")) / (10.0 * div)
-                    date_str = str(r[6]).split(" ")[0]
+                    o = float(str(r.pop(0)).replace(",", "")) / (10.0 * div)
+                    l = float(str(r.pop(0)).replace(",", "")) / (10.0 * div)
+                    h = float(str(r.pop(0)).replace(",", "")) / (10.0 * div)
+                    c = float(str(r.pop(0)).replace(",", "")) / (10.0 * div)
+                    _chg = r.pop(0)
+                    _pct = r.pop(0)
+                    date_str = str(r.pop(0)).split(" ").pop(0)
                     ts = int(time.mktime(time.strptime(date_str, "%Y/%m/%d")))
                     if c > 0:
                         all_rows.append({
@@ -109,10 +111,11 @@ def seed_tgju_daily():
                             "open": o or c, "high": h or c, "low": l or c, "close": c
                         })
             print(f"TGJU {sym}: {len(rows)} days")
-            time.sleep(0.3)
+            time.sleep(0.25)
         except Exception as e:
             print(f"TGJU {sym} Err: {e}")
-    upsert_candles(all_rows)
+    res = upsert_candles(all_rows)
+    print(f"TGJU Upsert Result: {res} | Total rows: {len(all_rows)}")
 
 if __name__ == "__main__":
     print("Starting historical backfill...")
