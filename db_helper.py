@@ -6,19 +6,18 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "").strip()
 
 def upsert_candles(rows):
-    """ارسال دسته‌ای کندل‌ها به جدول candles در Supabase بدون ایجاد رکورد تکراری"""
+    """ارسال دسته‌ای کندل‌ها به جدول candles در Supabase با کلید استاندارد جدید"""
     if not SUPABASE_URL or not SUPABASE_KEY or not rows:
+        print("Missing SUPABASE_URL or SUPABASE_KEY")
         return False
 
     endpoint = f"{SUPABASE_URL}/rest/v1/candles?on_conflict=symbol,timeframe,time"
     headers = {
         "apikey": SUPABASE_KEY,
-        "Authorization": f"Bearer {SUPABASE_KEY}",
         "Content-Type": "application/json",
         "Prefer": "resolution=merge-duplicates,return=minimal"
     }
 
-    # ارسال در دسته‌های ۵۰۰ تایی برای سرعت و پایداری بالا
     chunk_size = 500
     for i in range(0, len(rows), chunk_size):
         chunk = rows[i:i + chunk_size]
@@ -31,6 +30,10 @@ def upsert_candles(rows):
         try:
             with urllib.request.urlopen(req, timeout=25) as r:
                 pass
+        except urllib.error.HTTPError as e:
+            err = e.read().decode("utf-8", errors="ignore")
+            print(f"Supabase HTTP Error {e.code}: {err}")
+            return False
         except Exception as e:
             print(f"Supabase Upsert Err: {e}")
             return False
