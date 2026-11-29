@@ -2,11 +2,13 @@ import os
 import json
 import urllib.request
 
-SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+raw_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+if raw_url and not raw_url.startswith("http"):
+    raw_url = "https" + "://" + raw_url
+SUPABASE_URL = raw_url
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "").strip()
 
 def upsert_candles(rows):
-    """ارسال دسته‌ای کندل‌ها به جدول candles در Supabase با کلید استاندارد جدید"""
     if not SUPABASE_URL or not SUPABASE_KEY or not rows:
         print("Missing SUPABASE_URL or SUPABASE_KEY")
         return False
