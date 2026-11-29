@@ -3,8 +3,12 @@ import json
 import urllib.request
 
 raw_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
-if raw_url and not raw_url.startswith("http"):
-    raw_url = "https" + "://" + raw_url
+if raw_url:
+    if not raw_url.startswith("http"):
+        raw_url = "https" + "://" + raw_url
+    if "." not in raw_url:
+        raw_url = raw_url + ".supabase" + ".co"
+
 SUPABASE_URL = raw_url
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "").strip()
 
