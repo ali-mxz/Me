@@ -30,12 +30,12 @@ ITEMS = [
     ("🇳🇴", "NOK", "", "price_nok", "price_nok", 1.0, "NOK", "fx", "FX_IDC_USDNOK"),
     ("🇸🇪", "SEK", "", "price_sek", "price_sek", 1.0, "SEK", "fx", "FX_IDC_USDSEK"),
     ("🇩🇰", "DKK", "", "price_dkk", "price_dkk", 1.0, "DKK", "fx", "FX_IDC_USDDKK"),
-    ("🟡", "EMAMI", "", "sekee", "sekee", 1.0, "XAU", "gold", "TVC_GOLD"),
-    ("🟡", "BAHAR", "", "sekeb", "sekeb", 1.0, "XAU", "gold", "TVC_GOLD"),
+    ("🟡", "Emami", "", "sekee", "sekee", 1.0, "XAU", "gold", "TVC_GOLD"),
+    ("🟡", "Bahar", "", "sekeb", "sekeb", 1.0, "XAU", "gold", "TVC_GOLD"),
     ("🟡", "Half", "", "nim", "nim", 1.0, "XAU", "gold", "TVC_GOLD"),
-    ("🟡", "QTR", "", "rob", "rob", 1.0, "XAU", "gold", "TVC_GOLD"),
-    ("🧈", "GOLD18", "", "geram18", "geram18", 1.0, "XAU", "gold", "TVC_GOLD"),
-    ("🟨", "Mithq", "", "mesghal", "mesghal", 1.0, "XAU", "gold", "TVC_GOLD"),
+    ("🟡", "Qtr", "", "rob", "rob", 1.0, "XAU", "gold", "TVC_GOLD"),
+    ("🧈", "Gold18", "", "geram18", "geram18", 1.0, "XAU", "gold", "TVC_GOLD"),
+    ("🟨", "Mithqal", "", "mesghal", "mesghal", 1.0, "XAU", "gold", "TVC_GOLD"),
 ]
 
 def to_arabic(s):
@@ -95,8 +95,8 @@ def fmt_usd_val(val):
     return f"{val:,.4f}"
 
 def pad_left(label):
-    w = sum(0.5 if c in "I1()." else (1.05 if c in "WMGO" else 0.85) for c in label)
-    return "\u2006" * max(1, round((7.2 - w) * 2))
+    w = sum(0.5 if c in "I1().l" else (1.05 if c in "WMGO" else 0.85) for c in label)
+    return "\u2006" * max(1, round((7.0 - w) * 2))
 
 def build_post(tgju, fx_rates):
     now = datetime.now(timezone(timedelta(hours=3, minutes=30)))
@@ -106,16 +106,31 @@ def build_post(tgju, fx_rates):
         "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"
     ]
 
-    usd_obj = tgju.get("price_dollar_dt") or tgju.get("price_dollar_rl") or {}
-    usd_toman = parse_num(usd_obj.get("p")) / 10.0
-    if usd_toman <= 10000:
-        usd_toman = parse_num(tgju.get("price_dollar_rl", {}).get("p")) / 10.0
+    # استخراج نرخ واقعی دلار آزاد بازار از روی نرخ یورو و پوند در TGJU تقسیم بر نرخ جهانی (مطابق کف بازار و نوسان)
+    eur_toman = parse_num(tgju.get("price_eur", {}).get("p")) / 10.0
+    gbp_toman = parse_num(tgju.get("price_gbp", {}).get("p")) / 10.0
+    eur_fx = float(fx_rates.get("EUR", 0))
+    gbp_fx = float(fx_rates.get("GBP", 0))
+
+    implied_usds = []
+    if eur_toman > 10000 and eur_fx > 0:
+        implied_usds.append(eur_toman * eur_fx)
+    if gbp_toman > 10000 and gbp_fx > 0:
+        implied_usds.append(gbp_toman * gbp_fx)
+
+    if implied_usds:
+        usd_toman = sum(implied_usds) / len(implied_usds)
+    else:
+        usd_obj = tgju.get("price_dollar_dt") or tgju.get("price_dollar_rl") or {}
+        usd_toman = parse_num(usd_obj.get("p")) / 10.0
 
     for flag, code, sym, key1, key2, div_factor, fx_code, item_type, tv_param in ITEMS:
         obj = tgju.get(key1) if parse_num(tgju.get(key1, {}).get("p")) > 0 else tgju.get(key2, {})
         toman_val = (parse_num(obj.get("p")) / 10.0) / div_factor
 
-        # درصد تغییر ۲۴ ساعته بر مبنای نرخ تومانی بازار ایران (TGJU)
+        if item_type == "usd":
+            toman_val = usd_toman
+
         dp = parse_num(obj.get("dp"))
         dt = str(obj.get("dt", "")).lower()
         if dt == "low" and dp > 0:
@@ -125,7 +140,12 @@ def build_post(tgju, fx_rates):
         if toman_val <= 0 and usd_toman > 0 and fx_per_usd > 0:
             toman_val = usd_toman / fx_per_usd
 
-        # محاسبه ارزش دلاری یک واحد از هر ارز یا سکه/طلا ($ USD)
+        # برای درهم امارات نیز نرخ نقدی بازار آزاد بر مبنای دلار آزاد و حباب درهم حواله (ضریب 3.635) تنظیم می‌شود
+        if code == "AED" and usd_toman > 0:
+            aed_market = usd_toman / 3.635
+            if toman_val < aed_market:
+                toman_val = aed_market
+
         usd_val = 0.0
         if item_type == "fx":
             if fx_per_usd > 0:
@@ -133,7 +153,6 @@ def build_post(tgju, fx_rates):
             elif toman_val > 0 and usd_toman > 0:
                 usd_val = toman_val / usd_toman
         elif item_type == "gold":
-            # ارزش دلاری هر سکه یا گرم/مثقال طلا در بازار ایران (قیمت تومانی ÷ دلار آزاد)
             if toman_val > 0 and usd_toman > 0:
                 usd_val = toman_val / usd_toman
 
@@ -142,7 +161,6 @@ def build_post(tgju, fx_rates):
         app_url = f"{MINI_APP_BASE}{tv_param}"
         linked_label = f'<a href="{app_url}">{left_label}</a>'
 
-        # در سطر USD عدد $1.00 حذف می‌شود اما فضای هم‌عرض آن حفظ می‌شود تا درصد تغییر در جای خود بماند
         if item_type == "usd":
             rate_part = "\u2002\u2002\u2002\u2006"
         else:
@@ -162,8 +180,12 @@ def build_post(tgju, fx_rates):
         else:
             irt_display = "—"
 
-        irt_sep = "\u200a" if toman_val >= 100_000_000 else "\u2009"
-        lines.append(f"{flag}{linked_label}{g1}{rate_part}\u2002\u2002{pct}{dot}\u2006\u200eتومن{irt_sep}\u200e{irt_display}")
+        # فشرده‌سازی ظریف فاصله در سطر Gold18 و اعداد 8 رقمی به بالا تا در iOS نشکند
+        irt_sep = "\u200a" if (toman_val >= 100_000_000 or code == "Gold18") else "\u2009"
+        pre_toman = "\u200a" if code == "Gold18" else "\u2006"
+        gap_mid = "\u2002\u2006" if code == "Gold18" else "\u2002\u2002"
+
+        lines.append(f"{flag}{linked_label}{g1}{rate_part}{gap_mid}{pct}{dot}{pre_toman}\u200eتومن{irt_sep}\u200e{irt_display}")
 
     return "\n".join(lines)
 
