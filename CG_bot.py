@@ -1,4 +1,4 @@
-import osimport os
+import os
 import json
 import time
 import urllib.request
@@ -69,7 +69,6 @@ def get_fx_rates():
         return d.get("rates", {})
     except Exception:
         return {}
-
 def parse_num(s):
     if not s:
         return 0.0
@@ -83,8 +82,6 @@ def fmt_usd_val(val):
         return "—"
     if val >= 100:
         return f"{val:,.0f}"
-    if val >= 10:
-        return f"{val:,.2f}"
     if val >= 0.1:
         return f"{val:,.2f}"
     if val >= 0.01:
@@ -156,7 +153,7 @@ def build_post(tgju, fx_rates):
                 usd_val = toman_val / usd_toman
 
         left_label = f"{code} {sym}" if sym else code
-        g1 = pad_left(left_label)
+        g1 = "\u2009" if code == "Gold18" else pad_left(left_label)
         app_url = f"{MINI_APP_BASE}{db_sym}"
         linked_label = f'<a href="{app_url}">{left_label}</a>'
 
@@ -182,7 +179,7 @@ def build_post(tgju, fx_rates):
         is_long = (toman_val >= 10_000_000)
         irt_sep = "\u200a" if is_long else "\u2009"
         pre_toman = "\u200a" if is_long else "\u2006"
-        gap_mid = "\u2002\u2006" if is_long else "\u2002\u2002"
+        gap_mid = "\u2002\u200a" if code == "Gold18" else ("\u2002\u2006" if is_long else "\u2002\u2002")
 
         lines.append(f"{flag}{linked_label}{g1}{rate_part}{gap_mid}{pct}{dot}{pre_toman}\u200eتومن{irt_sep}\u200e{irt_display}")
 
