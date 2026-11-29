@@ -11,38 +11,35 @@ MINI_APP_BASE = "https://t.me" + "/watchlizardbot/chart?startapp="
 
 # (آیکون, کد نمایشی, نماد تک‌کاراکتری, کلید اصلی TGJU, کلید پشتیبان TGJU, ضریب تقسیم, کد ارز جهانی, نوع, نماد چارت)
 ITEMS = [
-    ("🇺🇸", "USD", "$", "price_dollar_dt", "price_dollar_rl", 1.0, "USD", "usd", "FX_IDC_USDIRR"),
-    ("🇪🇺", "EUR", "€", "price_eur", "price_eur", 1.0, "EUR", "fx", "FX_IDC_EURUSD"),
-    ("🇬🇧", "GBP", "£", "price_gbp", "price_gbp", 1.0, "GBP", "fx", "FX_IDC_GBPUSD"),
-    ("🇨🇭", "CHF", "₣", "price_chf", "price_chf", 1.0, "CHF", "fx", "FX_IDC_USDCHF"),
-    ("🇹🇷", "TRY", "₺", "price_try", "price_try", 1.0, "TRY", "fx", "FX_IDC_USDTRY"),
-    ("🇯🇵", "JPY", "¥", "price_jpy", "price_jpy", 100.0, "JPY", "fx", "FX_IDC_USDJPY"),
-    ("🇷🇺", "RUB", "₽", "price_rub", "price_rub", 1.0, "RUB", "fx", "FX_IDC_USDRUB"),
-    ("🇨🇳", "CNY", "", "price_cny", "price_cny", 1.0, "CNY", "fx", "FX_IDC_USDCNY"),
-    ("🇦🇪", "AED", "", "price_aed_dt", "price_aed", 1.0, "AED", "fx", "FX_IDC_USDAED"),
-    ("🇰🇼", "KWD", "", "price_kwd", "price_kwd", 1.0, "KWD", "fx", "FX_IDC_USDKWD"),
-    ("🇲🇾", "MYR", "", "price_myr", "price_myr", 1.0, "MYR", "fx", "FX_IDC_USDMYR"),
-    ("🇵🇰", "PKR", "", "price_pkr", "price_pkr", 1.0, "PKR", "fx", "FX_IDC_USDPKR"),
-    ("🇦🇺", "AUD", "", "price_aud", "price_aud", 1.0, "AUD", "fx", "FX_IDC_AUDUSD"),
-    ("🇳🇿", "NZD", "", "price_nzd", "price_nzd", 1.0, "NZD", "fx", "FX_IDC_NZDUSD"),
-    ("🇨🇦", "CAD", "", "price_cad", "price_cad", 1.0, "CAD", "fx", "FX_IDC_USDCAD"),
-    ("🇸🇬", "SGD", "", "price_sgd", "price_sgd", 1.0, "SGD", "fx", "FX_IDC_USDSGD"),
-    ("🇳🇴", "NOK", "", "price_nok", "price_nok", 1.0, "NOK", "fx", "FX_IDC_USDNOK"),
-    ("🇸🇪", "SEK", "", "price_sek", "price_sek", 1.0, "SEK", "fx", "FX_IDC_USDSEK"),
-    ("🇩🇰", "DKK", "", "price_dkk", "price_dkk", 1.0, "DKK", "fx", "FX_IDC_USDDKK"),
-    ("🟡", "Emami", "", "sekee", "sekee", 1.0, "XAU", "gold", "TVC_GOLD"),
-    ("🟡", "Bahar", "", "sekeb", "sekeb", 1.0, "XAU", "gold", "TVC_GOLD"),
-    ("🟡", "Half", "", "nim", "nim", 1.0, "XAU", "gold", "TVC_GOLD"),
-    ("🟡", "Qtr", "", "rob", "rob", 1.0, "XAU", "gold", "TVC_GOLD"),
-    ("🧈", "Gold18", "", "geram18", "geram18", 1.0, "XAU", "gold", "TVC_GOLD"),
-    ("🟨", "Mithqal", "", "mesghal", "mesghal", 1.0, "XAU", "gold", "TVC_GOLD"),
+    ("🇺🇸", "USD", "$", "price_dollar_dt", "price_dollar_rl", 1.0, "USD", "usd", "USDTIRT"),
+    ("🇪🇺", "EUR", "€", "price_eur", "price_eur", 1.0, "EUR", "fx", "EURIRT"),
+    ("🇬🇧", "GBP", "£", "price_gbp", "price_gbp", 1.0, "GBP", "fx", "GBPIRT"),
+    ("🇨🇭", "CHF", "₣", "price_chf", "price_chf", 1.0, "CHF", "fx", "CHFIRT"),
+    ("🇹🇷", "TRY", "₺", "price_try", "price_try", 1.0, "TRY", "fx", "TRYIRT"),
+    ("🇯🇵", "JPY", "¥", "price_jpy", "price_jpy", 100.0, "JPY", "fx", "JPYIRT"),
+    ("🇷🇺", "RUB", "₽", "price_rub", "price_rub", 1.0, "RUB", "fx", "RUBIRT"),
+    ("🇨🇳", "CNY", "", "price_cny", "price_cny", 1.0, "CNY", "fx", "CNYIRT"),
+    ("🇦🇪", "AED", "", "price_aed_dt", "price_aed", 1.0, "AED", "fx", "AEDIRT"),
+    ("🇸🇬", "SGD", "", "price_sgd", "price_sgd", 1.0, "SGD", "fx", "SGDIRT"),
+    ("🇨🇦", "CAD", "", "price_cad", "price_cad", 1.0, "CAD", "fx", "CADIRT"),
+    ("🇦🇺", "AUD", "", "price_aud", "price_aud", 1.0, "AUD", "fx", "AUDIRT"),
+    ("🇳🇿", "NZD", "", "price_nzd", "price_nzd", 1.0, "NZD", "fx", "NZDIRT"),
+    ("🇰🇼", "KWD", "", "price_kwd", "price_kwd", 1.0, "KWD", "fx", "KWDIRT"),
+    ("🇲🇾", "MYR", "", "price_myr", "price_myr", 1.0, "MYR", "fx", "MYRIRT"),
+    ("🇵🇰", "PKR", "", "price_pkr", "price_pkr", 1.0, "PKR", "fx", "PKRIRT"),
+    ("🇩🇰", "DKK", "", "price_dkk", "price_dkk", 1.0, "DKK", "fx", "DKKIRT"),
+    ("🇸🇪", "SEK", "", "price_sek", "price_sek", 1.0, "SEK", "fx", "SEKIRT"),
+    ("🇳🇴", "NOK", "", "price_nok", "price_nok", 1.0, "NOK", "fx", "NOKIRT"),
+    ("🟡", "Emami", "", "sekee", "sekee", 1.0, "XAU", "gold", "PAXGIRT"),
+    ("🟡", "Bahar", "", "sekeb", "sekeb", 1.0, "XAU", "gold", "PAXGIRT"),
+    ("🟡", "Half", "", "nim", "nim", 1.0, "XAU", "gold", "PAXGIRT"),
+    ("🟡", "Qtr", "", "rob", "rob", 1.0, "XAU", "gold", "PAXGIRT"),
+    ("🟨", "Mithqal", "", "mesghal", "mesghal", 1.0, "XAU", "gold", "PAXGIRT"),
+    ("🧈", "Gold18", "", "geram18", "geram18", 1.0, "XAU", "gold", "PAXGIRT"),
 ]
 
 def to_arabic(s):
     return s.translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
-
-def to_persian(s):
-    return s.translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
 
 def to_subscript(s):
     return s.translate(str.maketrans("0123456789+-", "₀₁₂₃₄₅₆₇₈₉₊₋"))
@@ -86,8 +83,6 @@ def fmt_usd_val(val):
         return "—"
     if val >= 100:
         return f"{val:,.0f}"
-    if val >= 10:
-        return f"{val:,.2f}"
     if val >= 0.1:
         return f"{val:,.2f}"
     if val >= 0.01:
@@ -96,7 +91,7 @@ def fmt_usd_val(val):
 
 def pad_left(label):
     w = sum(0.5 if c in "I1().l" else (1.05 if c in "WMGO" else 0.85) for c in label)
-    return "\u2006" * max(1, round((7.0 - w) * 2))
+    return "\u2006" * max(1, round((6.8 - w) * 2))
 
 def build_post(tgju, fx_rates):
     now = datetime.now(timezone(timedelta(hours=3, minutes=30)))
@@ -106,7 +101,6 @@ def build_post(tgju, fx_rates):
         "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"
     ]
 
-    # استخراج نرخ واقعی دلار آزاد بازار از روی نرخ یورو و پوند در TGJU تقسیم بر نرخ جهانی (مطابق کف بازار و نوسان)
     eur_toman = parse_num(tgju.get("price_eur", {}).get("p")) / 10.0
     gbp_toman = parse_num(tgju.get("price_gbp", {}).get("p")) / 10.0
     eur_fx = float(fx_rates.get("EUR", 0))
@@ -140,7 +134,6 @@ def build_post(tgju, fx_rates):
         if toman_val <= 0 and usd_toman > 0 and fx_per_usd > 0:
             toman_val = usd_toman / fx_per_usd
 
-        # برای درهم امارات نیز نرخ نقدی بازار آزاد بر مبنای دلار آزاد و حباب درهم حواله (ضریب 3.635) تنظیم می‌شود
         if code == "AED" and usd_toman > 0:
             aed_market = usd_toman / 3.635
             if toman_val < aed_market:
@@ -176,14 +169,15 @@ def build_post(tgju, fx_rates):
 
         if toman_val > 0:
             raw_irt = f"{toman_val:,.0f}"
-            irt_display = f"<code>{raw_irt}</code>" if code == "USD" else to_persian(raw_irt)
+            irt_display = f"<code>{raw_irt}</code>"
         else:
             irt_display = "—"
 
-        # فشرده‌سازی ظریف فاصله در سطر Gold18 و اعداد 8 رقمی به بالا تا در iOS نشکند
-        irt_sep = "\u200a" if (toman_val >= 100_000_000 or code == "Gold18") else "\u2009"
-        pre_toman = "\u200a" if code == "Gold18" else "\u2006"
-        gap_mid = "\u2002\u2006" if code == "Gold18" else "\u2002\u2002"
+        # چون اعداد مونو کمی پهن‌تر از فونت فارسی هستند، برای اعداد 8 و 9 رقمی فاصله را فشرده‌تر نگه می‌داریم
+        is_long = (toman_val >= 10_000_000)
+        irt_sep = "\u200a" if is_long else "\u2009"
+        pre_toman = "\u200a" if is_long else "\u2006"
+        gap_mid = "\u2002\u2006" if is_long else "\u2002\u2002"
 
         lines.append(f"{flag}{linked_label}{g1}{rate_part}{gap_mid}{pct}{dot}{pre_toman}\u200eتومن{irt_sep}\u200e{irt_display}")
 
