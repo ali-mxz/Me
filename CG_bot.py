@@ -1,41 +1,41 @@
-import os
+import osimport os
 import json
 import time
 import urllib.request
 from datetime import datetime, timezone, timedelta
 import jdatetime
+from db_helper import record_live_prices
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.environ.get("CHANNEL_ID", "").strip()
 MINI_APP_BASE = "https://t.me" + "/watchlizardbot/chart?startapp="
 
-# (آیکون, کد نمایشی, نماد تک‌کاراکتری, کلید اصلی TGJU, کلید پشتیبان TGJU, ضریب تقسیم, کد ارز جهانی, نوع, نماد چارت)
 ITEMS = [
-    ("🇺🇸", "USD", "$", "price_dollar_dt", "price_dollar_rl", 1.0, "USD", "usd", "USDTIRT"),
-    ("🇪🇺", "EUR", "€", "price_eur", "price_eur", 1.0, "EUR", "fx", "EURIRT"),
-    ("🇬🇧", "GBP", "£", "price_gbp", "price_gbp", 1.0, "GBP", "fx", "GBPIRT"),
-    ("🇨🇭", "CHF", "₣", "price_chf", "price_chf", 1.0, "CHF", "fx", "CHFIRT"),
-    ("🇹🇷", "TRY", "₺", "price_try", "price_try", 1.0, "TRY", "fx", "TRYIRT"),
-    ("🇯🇵", "JPY", "¥", "price_jpy", "price_jpy", 100.0, "JPY", "fx", "JPYIRT"),
-    ("🇷🇺", "RUB", "₽", "price_rub", "price_rub", 1.0, "RUB", "fx", "RUBIRT"),
-    ("🇨🇳", "CNY", "", "price_cny", "price_cny", 1.0, "CNY", "fx", "CNYIRT"),
-    ("🇦🇪", "AED", "", "price_aed_dt", "price_aed", 1.0, "AED", "fx", "AEDIRT"),
-    ("🇸🇬", "SGD", "", "price_sgd", "price_sgd", 1.0, "SGD", "fx", "SGDIRT"),
-    ("🇨🇦", "CAD", "", "price_cad", "price_cad", 1.0, "CAD", "fx", "CADIRT"),
-    ("🇦🇺", "AUD", "", "price_aud", "price_aud", 1.0, "AUD", "fx", "AUDIRT"),
-    ("🇳🇿", "NZD", "", "price_nzd", "price_nzd", 1.0, "NZD", "fx", "NZDIRT"),
-    ("🇰🇼", "KWD", "", "price_kwd", "price_kwd", 1.0, "KWD", "fx", "KWDIRT"),
-    ("🇲🇾", "MYR", "", "price_myr", "price_myr", 1.0, "MYR", "fx", "MYRIRT"),
-    ("🇵🇰", "PKR", "", "price_pkr", "price_pkr", 1.0, "PKR", "fx", "PKRIRT"),
-    ("🇩🇰", "DKK", "", "price_dkk", "price_dkk", 1.0, "DKK", "fx", "DKKIRT"),
-    ("🇸🇪", "SEK", "", "price_sek", "price_sek", 1.0, "SEK", "fx", "SEKIRT"),
-    ("🇳🇴", "NOK", "", "price_nok", "price_nok", 1.0, "NOK", "fx", "NOKIRT"),
-    ("🟡", "Emami", "", "sekee", "sekee", 1.0, "XAU", "gold", "PAXGIRT"),
-    ("🟡", "Bahar", "", "sekeb", "sekeb", 1.0, "XAU", "gold", "PAXGIRT"),
-    ("🟡", "Half", "", "nim", "nim", 1.0, "XAU", "gold", "PAXGIRT"),
-    ("🟡", "Qtr", "", "rob", "rob", 1.0, "XAU", "gold", "PAXGIRT"),
-    ("🟨", "Mithqal", "", "mesghal", "mesghal", 1.0, "XAU", "gold", "PAXGIRT"),
-    ("🧈", "Gold18", "", "geram18", "geram18", 1.0, "XAU", "gold", "PAXGIRT"),
+    ("🇺🇸", "USD", "$", "price_dollar_dt", "price_dollar_rl", 1.0, "USD", "usd", "USD"),
+    ("🇪🇺", "EUR", "€", "price_eur", "price_eur", 1.0, "EUR", "fx", "EUR"),
+    ("🇬🇧", "GBP", "£", "price_gbp", "price_gbp", 1.0, "GBP", "fx", "GBP"),
+    ("🇨🇭", "CHF", "₣", "price_chf", "price_chf", 1.0, "CHF", "fx", "CHF"),
+    ("🇹🇷", "TRY", "₺", "price_try", "price_try", 1.0, "TRY", "fx", "TRY"),
+    ("🇯🇵", "JPY", "¥", "price_jpy", "price_jpy", 100.0, "JPY", "fx", "JPY"),
+    ("🇷🇺", "RUB", "₽", "price_rub", "price_rub", 1.0, "RUB", "fx", "RUB"),
+    ("🇨🇳", "CNY", "", "price_cny", "price_cny", 1.0, "CNY", "fx", "CNY"),
+    ("🇦🇪", "AED", "", "price_aed_dt", "price_aed", 1.0, "AED", "fx", "AED"),
+    ("🇸🇬", "SGD", "", "price_sgd", "price_sgd", 1.0, "SGD", "fx", "SGD"),
+    ("🇨🇦", "CAD", "", "price_cad", "price_cad", 1.0, "CAD", "fx", "CAD"),
+    ("🇦🇺", "AUD", "", "price_aud", "price_aud", 1.0, "AUD", "fx", "AUD"),
+    ("🇳🇿", "NZD", "", "price_nzd", "price_nzd", 1.0, "NZD", "fx", "NZD"),
+    ("🇰🇼", "KWD", "", "price_kwd", "price_kwd", 1.0, "KWD", "fx", "KWD"),
+    ("🇲🇾", "MYR", "", "price_myr", "price_myr", 1.0, "MYR", "fx", "MYR"),
+    ("🇵🇰", "PKR", "", "price_pkr", "price_pkr", 1.0, "PKR", "fx", "PKR"),
+    ("🇩🇰", "DKK", "", "price_dkk", "price_dkk", 1.0, "DKK", "fx", "DKK"),
+    ("🇸🇪", "SEK", "", "price_sek", "price_sek", 1.0, "SEK", "fx", "SEK"),
+    ("🇳🇴", "NOK", "", "price_nok", "price_nok", 1.0, "NOK", "fx", "NOK"),
+    ("🟡", "Emami", "", "sekee", "sekee", 1.0, "XAU", "gold", "Emami"),
+    ("🟡", "Bahar", "", "sekeb", "sekeb", 1.0, "XAU", "gold", "Bahar"),
+    ("🟡", "Half", "", "nim", "nim", 1.0, "XAU", "gold", "Half"),
+    ("🟡", "Qtr", "", "rob", "rob", 1.0, "XAU", "gold", "Qtr"),
+    ("🟨", "Mithqal", "", "mesghal", "mesghal", 1.0, "XAU", "gold", "Mithqal"),
+    ("🧈", "Gold18", "", "geram18", "geram18", 1.0, "XAU", "gold", "Gold18"),
 ]
 
 def to_arabic(s):
@@ -83,6 +83,8 @@ def fmt_usd_val(val):
         return "—"
     if val >= 100:
         return f"{val:,.0f}"
+    if val >= 10:
+        return f"{val:,.2f}"
     if val >= 0.1:
         return f"{val:,.2f}"
     if val >= 0.01:
@@ -118,7 +120,8 @@ def build_post(tgju, fx_rates):
         usd_obj = tgju.get("price_dollar_dt") or tgju.get("price_dollar_rl") or {}
         usd_toman = parse_num(usd_obj.get("p")) / 10.0
 
-    for flag, code, sym, key1, key2, div_factor, fx_code, item_type, tv_param in ITEMS:
+    saved_prices = {}
+    for flag, code, sym, key1, key2, div_factor, fx_code, item_type, db_sym in ITEMS:
         obj = tgju.get(key1) if parse_num(tgju.get(key1, {}).get("p")) > 0 else tgju.get(key2, {})
         toman_val = (parse_num(obj.get("p")) / 10.0) / div_factor
 
@@ -139,6 +142,9 @@ def build_post(tgju, fx_rates):
             if toman_val < aed_market:
                 toman_val = aed_market
 
+        if toman_val > 0:
+            saved_prices[db_sym] = toman_val
+
         usd_val = 0.0
         if item_type == "fx":
             if fx_per_usd > 0:
@@ -151,7 +157,7 @@ def build_post(tgju, fx_rates):
 
         left_label = f"{code} {sym}" if sym else code
         g1 = pad_left(left_label)
-        app_url = f"{MINI_APP_BASE}{tv_param}"
+        app_url = f"{MINI_APP_BASE}{db_sym}"
         linked_label = f'<a href="{app_url}">{left_label}</a>'
 
         if item_type == "usd":
@@ -173,7 +179,6 @@ def build_post(tgju, fx_rates):
         else:
             irt_display = "—"
 
-        # چون اعداد مونو کمی پهن‌تر از فونت فارسی هستند، برای اعداد 8 و 9 رقمی فاصله را فشرده‌تر نگه می‌داریم
         is_long = (toman_val >= 10_000_000)
         irt_sep = "\u200a" if is_long else "\u2009"
         pre_toman = "\u200a" if is_long else "\u2006"
@@ -181,7 +186,7 @@ def build_post(tgju, fx_rates):
 
         lines.append(f"{flag}{linked_label}{g1}{rate_part}{gap_mid}{pct}{dot}{pre_toman}\u200eتومن{irt_sep}\u200e{irt_display}")
 
-    return "\n".join(lines)
+    return "\n".join(lines), saved_prices
 
 def tg_call(method, payload):
     url = "https" + "://api.telegram" + ".org/bot" + BOT_TOKEN + "/" + method
@@ -200,7 +205,8 @@ if __name__ == "__main__":
         time.sleep(150)
         tgju_data = get_tgju_data()
         fx_data = get_fx_rates()
-        post_text = build_post(tgju_data, fx_data)
+        post_text, saved_prices = build_post(tgju_data, fx_data)
+        record_live_prices(saved_prices)
         tg_call("sendMessage", {
             "chat_id": CHANNEL_ID,
             "text": post_text,
