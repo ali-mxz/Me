@@ -1,4 +1,4 @@
-name: Watch Lizard Bot
+name: Watch Lizard Bots
 
 on:
   schedule:
@@ -9,23 +9,30 @@ env:
   TZ: 'Asia/Tehran'
 
 jobs:
-  run-bot:
+  crypto-bot:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-
-      - name: Install dependencies
-        run: pip install requests jdatetime
-
-      - name: Run Bot
+      - run: pip install jdatetime
+      - name: اجرای واچ‌لیست کریپتو
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
-          PINNED_MSG_ID: ${{ secrets.PINNED_MSG_ID }}
         run: python bot.py
+
+  cg-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install jdatetime
+      - name: اجرای واچ‌لیست ارز و طلا (با تاخیر ۲:۳۰)
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+        run: python CG_bot.py
