@@ -7,35 +7,36 @@ import jdatetime
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.environ.get("CHANNEL_ID", "").strip()
+MINI_APP_BASE = "https://t.me" + "/watchlizardbot/chart?startapp="
 
-# (پرچم, کد انگلیسی, نماد ارز, کلید در TGJU, کد ارز جهانی, نوع محاسبه)
+# (پرچم, کد انگلیسی, نماد تک‌کاراکتری, کلید در TGJU, کد ارز جهانی, نوع محاسبه, نماد چارت)
 ITEMS = [
-    ("🇺🇸", "USD", "$", "price_dollar_rl", "USD", "one"),
-    ("🇪🇺", "EUR", "€", "price_eur", "EUR", "to_usd"),
-    ("🇬🇧", "GBP", "£", "price_gbp", "GBP", "to_usd"),
-    ("🇨🇭", "CHF", "₣", "price_chf", "CHF", "per_usd"),
-    ("🇦🇪", "AED", "د.إ", "price_aed", "AED", "per_usd"),
-    ("🇹🇷", "TRY", "₺", "price_try", "TRY", "per_usd"),
-    ("🇯🇵", "JPY", "¥", "price_jpy", "JPY", "per_usd"),
-    ("🇨🇳", "CNY", "¥", "price_cny", "CNY", "per_usd"),
-    ("🇷🇺", "RUB", "₽", "price_rub", "RUB", "per_usd"),
-    ("🇰🇼", "KWD", "د.ك", "price_kwd", "KWD", "to_usd"),
-    ("🇲🇾", "MYR", "RM", "price_myr", "MYR", "per_usd"),
-    ("🇵🇰", "PKR", "₨", "price_pkr", "PKR", "per_usd"),
-    ("🇦🇺", "AUD", "A$", "price_aud", "AUD", "to_usd"),
-    ("🇳🇿", "NZD", "NZ$", "price_nzd", "NZD", "to_usd"),
-    ("🇨🇦", "CAD", "C$", "price_cad", "CAD", "per_usd"),
-    ("🇸🇬", "SGD", "S$", "price_sgd", "SGD", "per_usd"),
-    ("🇳🇴", "NOK", "kr", "price_nok", "NOK", "per_usd"),
-    ("🇸🇪", "SEK", "kr", "price_sek", "SEK", "per_usd"),
-    ("🇩🇰", "DKK", "kr", "price_dkk", "DKK", "per_usd"),
-    ("🪙", "EMAMI", "", "sekee", "XAU", "gold"),
-    ("🪙", "BAHAR", "", "sekeb", "XAU", "gold"),
-    ("🪙", "NIM", "", "nim", "XAU", "gold"),
-    ("🪙", "ROB", "", "rob", "XAU", "gold"),
-    ("🪙", "GERAMI", "", "gerami", "XAU", "gold"),
-    ("🧈", "GOLD18", "", "geram18", "XAU", "gold"),
-    ("🟨", "ABSHODEH", "", "mesghal", "XAU", "gold"),
+    ("🇺🇸", "USD", "$", "price_dollar_rl", "USD", "one", "FX_IDC_USDIRR"),
+    ("🇪🇺", "EUR", "€", "price_eur", "EUR", "to_usd", "FX_IDC_EURUSD"),
+    ("🇬🇧", "GBP", "£", "price_gbp", "GBP", "to_usd", "FX_IDC_GBPUSD"),
+    ("🇨🇭", "CHF", "₣", "price_chf", "CHF", "per_usd", "FX_IDC_USDCHF"),
+    ("🇦🇪", "AED", "", "price_aed", "AED", "per_usd", "FX_IDC_USDAED"),
+    ("🇹🇷", "TRY", "₺", "price_try", "TRY", "per_usd", "FX_IDC_USDTRY"),
+    ("🇯🇵", "JPY", "¥", "price_jpy", "JPY", "per_usd", "FX_IDC_USDJPY"),
+    ("🇨🇳", "CNY", "¥", "price_cny", "CNY", "per_usd", "FX_IDC_USDCNY"),
+    ("🇷🇺", "RUB", "₽", "price_rub", "RUB", "per_usd", "FX_IDC_USDRUB"),
+    ("🇰🇼", "KWD", "", "price_kwd", "KWD", "to_usd", "FX_IDC_KWDUSD"),
+    ("🇲🇾", "MYR", "", "price_myr", "MYR", "per_usd", "FX_IDC_USDMYR"),
+    ("🇵🇰", "PKR", "₨", "price_pkr", "PKR", "per_usd", "FX_IDC_USDPKR"),
+    ("🇦🇺", "AUD", "", "price_aud", "AUD", "to_usd", "FX_IDC_AUDUSD"),
+    ("🇳🇿", "NZD", "", "price_nzd", "NZD", "to_usd", "FX_IDC_NZDUSD"),
+    ("🇨🇦", "CAD", "", "price_cad", "CAD", "per_usd", "FX_IDC_USDCAD"),
+    ("🇸🇬", "SGD", "", "price_sgd", "SGD", "per_usd", "FX_IDC_USDSGD"),
+    ("🇳🇴", "NOK", "", "price_nok", "NOK", "per_usd", "FX_IDC_USDNOK"),
+    ("🇸🇪", "SEK", "", "price_sek", "SEK", "per_usd", "FX_IDC_USDSEK"),
+    ("🇩🇰", "DKK", "", "price_dkk", "DKK", "per_usd", "FX_IDC_USDDKK"),
+    ("🪙", "EMAMI", "", "sekee", "XAU", "gold", "TVC_GOLD"),
+    ("🪙", "BAHAR", "", "sekeb", "XAU", "gold", "TVC_GOLD"),
+    ("🪙", "NIM", "", "nim", "XAU", "gold", "TVC_GOLD"),
+    ("🪙", "ROB", "", "rob", "XAU", "gold", "TVC_GOLD"),
+    ("🪙", "GERAMI", "", "gerami", "XAU", "gold", "TVC_GOLD"),
+    ("🧈", "GOLD18", "", "geram18", "XAU", "gold", "TVC_GOLD"),
+    ("🟨", "ABSHODEH", "", "mesghal", "XAU", "gold", "TVC_GOLD"),
 ]
 
 def to_arabic(s):
@@ -120,31 +121,26 @@ def build_post(tgju, fx_rates, fallback_usd):
         "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"
     ]
 
-    # قیمت دلار آزاد به تومان (TGJU قیمت‌ها را به ریال می‌دهد، پس تقسیم بر 10 می‌شود)
     usd_obj = tgju.get("price_dollar_rl", {})
     usd_toman = parse_num(usd_obj.get("p")) / 10.0
     if usd_toman <= 10000:
         usd_toman = fallback_usd
 
-    for flag, code, sym, tgju_key, fx_code, mode in ITEMS:
+    for flag, code, sym, tgju_key, fx_code, mode, tv_param in ITEMS:
         obj = tgju.get(tgju_key, {})
-        # قیمت معاملاتی بازار ایران به تومان (با لحاظ حباب برای سکه‌ها)
         toman_val = parse_num(obj.get("p")) / 10.0
 
-        # درصد تغییر ۲۴ ساعته از TGJU
         dp = parse_num(obj.get("dp"))
         dt = str(obj.get("dt", "")).lower()
         if dt == "low" and dp > 0:
             dp = -dp
 
-        # اگر در TGJU آن ارز موجود نبود، از نرخ جهانی ضربدر دلار محاسبه کن
         if toman_val <= 0 and usd_toman > 0 and fx_code in fx_rates and fx_rates[fx_code] > 0:
             if mode == "per_usd":
                 toman_val = usd_toman / float(fx_rates[fx_code])
             elif mode == "to_usd":
                 toman_val = usd_toman * (1.0 / float(fx_rates[fx_code]))
 
-        # محاسبه ریت نسبت به دلار
         rate_val = 0.0
         if mode == "one":
             rate_val = 1.0
@@ -159,9 +155,11 @@ def build_post(tgju, fx_rates, fallback_usd):
             elif mode == "to_usd" and fx_code in fx_rates and fx_rates[fx_code] > 0:
                 rate_val = 1.0 / float(fx_rates[fx_code])
 
-        # ساخت برچسب چپ (مثلاً GBP £ یا EMAMI)
+        # ساخت برچسب چپ فقط با نمادهای تک‌کاراکتری و لینک کردن به چارت مینی‌اپ
         left_label = f"{code} {sym}" if sym else code
         g1 = pad_left(left_label)
+        app_url = f"{MINI_APP_BASE}{tv_param}"
+        linked_label = f'<a href="{app_url}">{left_label}</a>'
 
         rate_num = fmt_rate(rate_val, mode)
         if rate_num == "—":
@@ -185,7 +183,7 @@ def build_post(tgju, fx_rates, fallback_usd):
             irt_display = "—"
 
         irt_sep = "\u200a" if toman_val >= 100_000_000 else "\u2009"
-        lines.append(f"{flag}{left_label}{g1}{rate_part}\u2006{pct}{dot}\u2006\u200eتومن{irt_sep}\u200e{irt_display}")
+        lines.append(f"{flag}{linked_label}{g1}{rate_part}\u2006{pct}{dot}\u2006\u200eتومن{irt_sep}\u200e{irt_display}")
 
     return "\n".join(lines)
 
@@ -203,7 +201,6 @@ def tg_call(method, payload):
 
 if __name__ == "__main__":
     if BOT_TOKEN and CHANNEL_ID:
-        # تاخیر ۱۵۰ ثانیه‌ای برای انتشار دقیقاً بین دو پست کریپتو (فاصله ۲:۳۰)
         time.sleep(150)
         tgju_data = get_tgju_data()
         fx_data = get_fx_rates()
