@@ -50,22 +50,43 @@ def fetch_json(host, path):
     with urllib.request.urlopen(req, timeout=15) as r:
         return json.loads(r.read().decode("utf-8"))
 
+def get_free_usd_toman():
+    try:
+        tgju = fetch_json("call5.tgju" + ".org", "/ajax.json").get("current", {})
+        fx = fetch_json("open.er-api" + ".com", "/v6/latest/USD").get("rates", {})
+        eur_p = float(str(tgju.get("price_eur", {}).get("p", 0)).replace(",", "")) / 10.0
+        eur_r = float(fx.get("EUR", 0))
+        if eur_p > 10000 and eur_r > 0:
+            return eur_p * eur_r
+    except Exception:
+        pass
+    return 0.0
+
 def get_usdt_irt():
+    exchange_usdt = 0.0
     try:
         d = fetch_json("api.nobitex" + ".ir", "/market/stats?srcCurrency=usdt&dstCurrency=rls")
         p = float(d["stats"]["usdt-rls"]["latest"]) / 10.0
         if p > 10000:
-            return p
+            exchange_usdt = p
     except Exception:
         pass
-    try:
-        d = fetch_json("api.wallex" + ".ir", "/v1/markets")
-        p = float(d["result"]["symbols"]["USDTTMN"]["stats"]["lastPrice"])
-        if p > 10000:
-            return p
-    except Exception:
-        pass
-    return 0.0
+
+    if exchange_usdt <= 0:
+        try:
+            d = fetch_json("api.wallex" + ".ir", "/v1/markets")
+            p = float(d["result"]["symbols"]["USDTTMN"]["stats"]["lastPrice"])
+            if p > 10000:
+                exchange_usdt = p
+        except Exception:
+            pass
+
+    free_usd = get_free_usd_toman()
+    if free_usd > 10000:
+        market_usdt = free_usd * 1.012
+        return max(exchange_usdt, market_usdt)
+
+    return exchange_usdt
 
 def get_cryptos():
     prices = {}
