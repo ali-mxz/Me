@@ -8,6 +8,8 @@ from db_helper import record_live_prices
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.environ.get("CHANNEL_ID", "").strip()
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "").strip()
 MINI_APP_BASE = "https://t.me" + "/watchlizardbot/chart?startapp="
 
 ITEMS = [
@@ -30,7 +32,7 @@ ITEMS = [
     ("🇩🇰", "DKK", "", "price_dkk", "price_dkk", 1.0, "DKK", "fx", "DKK"),
     ("🇸🇪", "SEK", "", "price_sek", "price_sek", 1.0, "SEK", "fx", "SEK"),
     ("🇳🇴", "NOK", "", "price_nok", "price_nok", 1.0, "NOK", "fx", "NOK"),
-    ("🇮🇶", "IQD", "", "price_iqd", "price_iqd", 1000.0, "IQD", "fx", "IQD"),
+    ("🇮🇶", "IQD", "", "price_iqd", "price_iqd", 1.0, "IQD", "fx", "IQD"),
     ("🟡", "Emami", "", "sekee", "sekee", 1.0, "XAU", "gold", "Emami"),
     ("🟡", "Bahar", "", "sekeb", "sekeb", 1.0, "XAU", "gold", "Bahar"),
     ("🟡", "Half", "", "nim", "nim", 1.0, "XAU", "gold", "Half"),
@@ -45,14 +47,11 @@ def to_arabic(s):
 def to_subscript(s):
     return s.translate(str.maketrans("0123456789+-", "₀₁₂₃₄₅₆₇₈₉₊₋"))
 
-def fetch_json(url):
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-            "Accept": "application/json"
-        }
-    )
+def fetch_json(url, headers=None):
+    hdrs = {"User-Agent": "Mozilla/5.0", "Accept": "application/json"}
+    if headers:
+        hdrs.update(headers)
+    req = urllib.request.Request(url, headers=hdrs)
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -60,8 +59,7 @@ def get_tgju_data():
     try:
         d = fetch_json("https://call5.tgju" + ".org/ajax.json")
         return d.get("current", {})
-    except Exception as e:
-        print(f"TGJU Err: {e}")
+    except Exception:
         return {}
 
 def get_fx_rates():
@@ -70,6 +68,23 @@ def get_fx_rates():
         return d.get("rates", {})
     except Exception:
         return {}
+
+def get_yesterday_closes():
+    """دریافت آخرین قیمت بسته شدن دیروز از Supabase برای جلوگیری از صفر شدن درصدها در نیمه‌شب"""
+    closes = {}
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        return closes
+    base = SUPABASE_URL[:-8] if SUPABASE_URL.endswith("/rest/v1") else SUPABASE_URL
+    try:
+        url = f"{base}/rest/v1/candles?timeframe=eq.1D&order=time.desc&limit=100&select=symbol,open,close"
+        rows = fetch_json(url, {"apikey": SUPABASE_KEY})
+        for r in rows:
+            s = r.get("symbol")
+            if s and s not in closes:
+                closes[s] = float(r.get("open") or r.get("close") or 0)
+    except Exception:
+        pass
+    return closes
 def parse_num(s):
     if not s:
         return 0.0
@@ -93,11 +108,11 @@ def pad_left(label):
     w = sum(0.5 if c in "I1().l" else (1.05 if c in "WMGO" else 0.85) for c in label)
     return "\u2006" * max(1, round((6.8 - w) * 2))
 
-def build_post(tgju, fx_rates):
+def build_post(tgju, fx_rates, prev_closes):
     now = datetime.now(timezone(timedelta(hours=3, minutes=30)))
     j_str = to_arabic(jdatetime.datetime.fromgregorian(datetime=now).strftime("%Y/%m/%d"))
     lines = [
-        f"{now.strftime('%a')}, {now.strftime('%Y-%m-%d')} 🗓 {now.strftime('%H:%M')} ⏰ {j_str}",
+        f"{now.strftime('%a')}, {now.strftime('%Y-%m-%d')}\u2002\u2006🗓\u2002\u2006{now.strftime('%H:%M')}\u2002\u2006⏰\u2002\u2006{j_str}",
         "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"
     ]
 
@@ -126,11 +141,6 @@ def build_post(tgju, fx_rates):
         if item_type == "usd":
             toman_val = usd_toman
 
-        dp = parse_num(obj.get("dp"))
-        dt = str(obj.get("dt", "")).lower()
-        if dt == "low" and dp > 0:
-            dp = -dp
-
         fx_per_usd = float(fx_rates[fx_code]) if (fx_code in fx_rates and fx_rates[fx_code] > 0) else 0.0
         if toman_val <= 0 and usd_toman > 0 and fx_per_usd > 0:
             toman_val = usd_toman / fx_per_usd
@@ -142,6 +152,17 @@ def build_post(tgju, fx_rates):
 
         if toman_val > 0:
             saved_prices[db_sym] = toman_val
+
+        # درصد تغییر ۲۴ ساعته: اولویت با TGJU، و در صورت صفر بودن در نیمه‌شب، مقایسه با نرخ ثبت‌شده قبلی
+        dp = parse_num(obj.get("dp"))
+        dt = str(obj.get("dt", "")).lower()
+        if dt == "low" and dp > 0:
+            dp = -dp
+
+        if dp == 0 and toman_val > 0 and db_sym in prev_closes and prev_closes[db_sym] > 0:
+            diff_pct = ((toman_val - prev_closes[db_sym]) / prev_closes[db_sym]) * 100.0
+            if abs(diff_pct) >= 0.05:
+                dp = diff_pct
 
         usd_val = 0.0
         if item_type == "fx":
@@ -159,7 +180,8 @@ def build_post(tgju, fx_rates):
         linked_label = f'<a href="{app_url}">{left_label}</a>'
 
         if item_type == "usd":
-            rate_part = "\u2002\u2002\u2002\u2006"
+            # فضای هم‌عرض دقیق با ستون ریت ردیف‌های پایین تا درصد تراز بماند
+            rate_part = "\u2002\u2002\u2002\u2002\u2006"
         else:
             rate_num = fmt_usd_val(usd_val)
             rate_part = f"$<code>{rate_num}</code>" if rate_num != "—" else "—"
@@ -203,7 +225,8 @@ if __name__ == "__main__":
         time.sleep(150)
         tgju_data = get_tgju_data()
         fx_data = get_fx_rates()
-        post_text, saved_prices = build_post(tgju_data, fx_data)
+        prev_closes = get_yesterday_closes()
+        post_text, saved_prices = build_post(tgju_data, fx_data, prev_closes)
         record_live_prices(saved_prices)
         tg_call("sendMessage", {
             "chat_id": CHANNEL_ID,
