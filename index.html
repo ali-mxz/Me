@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Lizhart</title>
   <script src="https://telegram.org"></script>
+  <script src="https://jsdelivr.net"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #0f131a;
+      background: #0e1218;
       color: #e2e8f0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       height: 100vh;
@@ -16,45 +17,82 @@
       flex-direction: column;
       overflow: hidden;
     }
-    #top {
-      padding: 10px 14px;
-      background: #161b24;
-      border-bottom: 1px solid #232a36;
+    #header {
+      padding: 11px 14px;
+      background: #151a23;
+      border-bottom: 1px solid #222936;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
     }
-    #sym { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
-    #prc { font-size: 15px; font-weight: 700; color: #26a69a; font-family: monospace; }
-    #bar {
+    #header.rtl {
+      flex-direction: row-reverse;
+    }
+    #title-box {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      padding: 6px 14px;
-      background: #131720;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    #header.rtl #title-box {
+      flex-direction: row-reverse;
+      font-family: Tahoma, -apple-system, sans-serif;
+    }
+    .icon-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    #price-box {
+      font-family: monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #26a69a;
+    }
+    #toolbar {
+      display: flex;
+      gap: 4px;
+      padding: 6px 10px;
+      background: #12161f;
       border-bottom: 1px solid #1e2430;
-      font-size: 12px;
+      overflow-x: auto;
     }
-    .tfs { display: flex; gap: 6px; }
     .tf-btn {
-      background: #1e2430;
+      background: #1b212d;
       color: #94a3b8;
-      border: 1px solid #2b3342;
-      padding: 4px 10px;
+      border: 1px solid #283142;
+      padding: 4px 8px;
       border-radius: 6px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
+      flex: 1;
+      text-align: center;
     }
     .tf-btn.active {
       background: #2563eb;
       color: #ffffff;
       border-color: #3b82f6;
     }
-    #ohlc { font-family: monospace; font-size: 11px; color: #94a3b8; }
-    #wrap { flex: 1; position: relative; width: 100%; touch-action: none; }
-    canvas { display: block; width: 100%; height: 100%; }
-    #msg {
+    #chart-wrap {
+      flex: 1;
+      position: relative;
+      width: 100%;
+    }
+    #chart {
+      width: 100%;
+      height: 100%;
+    }
+    #status {
       position: absolute;
       inset: 0;
       display: flex;
@@ -62,28 +100,28 @@
       justify-content: center;
       font-size: 13px;
       color: #64748b;
-      text-align: center;
-      padding: 20px;
       pointer-events: none;
     }
   </style>
 </head>
 <body>
-  <div id="top">
-    <span id="sym">🦎 Loading...</span>
-    <span id="prc">--</span>
+  <div id="header">
+    <div id="title-box"></div>
+    <div id="price-box">--</div>
   </div>
-  <div id="bar">
-    <div class="tfs">
-      <button class="tf-btn" data-tf="15m">15m</button>
-      <button class="tf-btn" data-tf="1H">1H</button>
-      <button class="tf-btn active" data-tf="1D">1D</button>
-    </div>
-    <div id="ohlc">Touch chart to inspect</div>
+  <div id="toolbar">
+    <button class="tf-btn" data-tf="1m">1m</button>
+    <button class="tf-btn" data-tf="5m">5m</button>
+    <button class="tf-btn" data-tf="15m">15m</button>
+    <button class="tf-btn" data-tf="1H">1H</button>
+    <button class="tf-btn" data-tf="4H">4H</button>
+    <button class="tf-btn active" data-tf="1D">1D</button>
+    <button class="tf-btn" data-tf="1W">1W</button>
+    <button class="tf-btn" data-tf="ALL">5Y</button>
   </div>
-  <div id="wrap">
-    <div id="msg">Loading historical data...</div>
-    <canvas id="cv"></canvas>
+  <div id="chart-wrap">
+    <div id="status">Loading chart...</div>
+    <div id="chart"></div>
   </div>
   <script>
     const tg = window.Telegram?.WebApp;
@@ -202,14 +240,12 @@
         const hx = hoverIdx * step + step / 2;
         const hy = padT + ((max - hc.close) / range) * ch;
         ctx.strokeStyle = "rgba(148, 163, 184, 0.4)";
-        ctx.setLineDash([4, 4]);
         ctx.beginPath();
         ctx.moveTo(hx, padT);
         ctx.lineTo(hx, padT + ch);
         ctx.moveTo(0, hy);
         ctx.lineTo(cw, hy);
         ctx.stroke();
-        ctx.setLineDash([]);
         document.getElementById("ohlc").innerText = `${fmtDate(hc.time)} | C: ${fmtPrice(hc.close)}`;
       }
     }
@@ -227,7 +263,7 @@
         offset = 0;
         hoverIdx = -1;
         if (!allCandles.length) {
-          document.getElementById("msg").innerText = `No ${tf} history yet (accumulating every 5m)`;
+          document.getElementById("msg").innerText = `No ${tf} history yet`;
           draw();
           return;
         }
@@ -237,7 +273,7 @@
         document.getElementById("msg").style.display = "none";
         draw();
       } catch (e) {
-        document.getElementById("msg").innerText = "Failed to load chart data.";
+        document.getElementById("msg").innerText = "Failed to load chart.";
       }
     }
 
