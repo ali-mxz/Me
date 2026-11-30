@@ -4,7 +4,9 @@ module.exports = async function handler(req, res) {
   const tf = (req.query.tf || "1D").trim();
 
   let sym = rawSym.includes("_") ? rawSym.split("_").pop() : rawSym;
-  sym = sym.replace("USDT", "").replace("USD", "");
+  if (sym === "USDTUSD") sym = "USDT_IRT";
+  else sym = sym.replace("USDT", "").replace("USD", "");
+
   if (sym === "TON") sym = "GRAM";
   if (sym === "SILVER") sym = "SLVON";
   if (sym === "HG1") sym = "COPXON";
@@ -12,24 +14,23 @@ module.exports = async function handler(req, res) {
   if (sym === "USDIRR") sym = "USD";
   if (sym === "GOLD") sym = "Emami";
 
-  const cryptoPairs = {
+  const gateMap = {
     BTC: "BTC_USDT", ETH: "ETH_USDT", XRP: "XRP_USDT", SOL: "SOL_USDT",
-    PAXG: "PAXG_USDT", GRAM: "TON_USDT", DOGE: "DOGE_USDT", LINK: "LINK_USDT",
-    XMR: "XMR_USDT", BNB: "BNB_USDT", TRX: "TRX_USDT", ADA: "ADA_USDT",
-    ZEC: "ZEC_USDT", SUI: "SUI_USDT", LTC: "LTC_USDT", NOT: "NOT_USDT"
+    PAXG: "PAXG_USDT", DOGE: "DOGE_USDT", LINK: "LINK_USDT", BNB: "BNB_USDT",
+    TRX: "TRX_USDT", ADA: "ADA_USDT", ZEC: "ZEC_USDT", SUI: "SUI_USDT",
+    LTC: "LTC_USDT", NOT: "NOT_USDT"
   };
 
-  if (cryptoPairs[sym]) {
-    const tfMap = {
-      "1m": "1m", "5m": "5m", "15m": "15m", "1H": "1h",
-      "4H": "4h", "1D": "1d", "1W": "7d", "ALL": "7d"
-    };
-    const interval = tfMap[tf] || "1d";
-    const limit = tf === "ALL" ? 500 : 300;
+  const gateTfMap = {
+    "1m": "1m", "5m": "5m", "15m": "15m",
+    "1H": "1h", "4H": "4h", "1D": "1d", "1W": "7d"
+  };
+
+  if (gateMap[sym] && gateTfMap[tf]) {
     try {
-      const url = `https://gateio.ws{cryptoPairs[sym]}&interval=${interval}&limit=${limit}`;
-      const r = await fetch(url);
-      const rows = await r.json();
+      const gUrl = `https://gateio.ws{gateMap[sym]}&interval=${gateTfMap[tf]}&limit=300`;
+      const gr = await fetch(gUrl);
+      const rows = await gr.json();
       if (Array.isArray(rows) && rows.length > 0) {
         const candles = rows.map(c => ({
           time: Number(c.at(0)),
@@ -38,7 +39,7 @@ module.exports = async function handler(req, res) {
           low: parseFloat(c.at(4)),
           close: parseFloat(c.at(2))
         }));
-        return res.status(200).json({ symbol: sym, category: "crypto", candles });
+        return res.status(200).json({ symbol: sym, timeframe: tf, candles });
       }
     } catch (e) {}
   }
@@ -48,42 +49,23 @@ module.exports = async function handler(req, res) {
   const sbKey = (process.env.SUPABASE_KEY || "").trim();
 
   try {
-    const dbTf = (tf === "1W" || tf === "ALL") ? "1D" : tf;
-    const lim = tf === "ALL" ? 2500 : 500;
-    const queryUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(sym)}&timeframe=eq.${encodeURIComponent(dbTf)}&order=time.desc&limit=${lim}`;
-    const r = await fetch(queryUrl, { headers: { apikey: sbKey } });
-    let rows = await r.json();
+    if (!sbUrl || !sbKey) return res.status(200).json({ symbol: sym, timeframe: tf, candles: [] });
 
-    if ((!Array.isArray(rows) || rows.length < 3) && dbTf !== "1D") {
-      const fallbackUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(sym)}&timeframe=eq.1D&order=time.desc&limit=500`;
-      const fr = await fetch(fallbackUrl, { headers: { apikey: sbKey } });
-      rows = await fr.json();
-    }
+    let dbTf = tf;
+    if (tf === "1m" || tf === "5m") dbTf = "15m";
+    if (tf === "4H") dbTf = "1H";
+    if (tf === "1W") dbTf = "1D";
+
+    const queryUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(sym)}&timeframe=eq.${encodeURIComponent(dbTf)}&order=time.desc&limit=1000`;
+    const r = await fetch(queryUrl, { headers: { apikey: sbKey } });
+    const rows = await r.json();
 
     if (Array.isArray(rows) && rows.length > 0) {
       rows.reverse();
-      const cleaned = [];
-      let lastT = 0;
-      for (const item of rows) {
-        const t = Number(item.time);
-        if (t > lastT) {
-          cleaned.push({
-            time: t,
-            open: Number(item.open),
-            high: Number(item.high),
-            low: Number(item.low),
-            close: Number(item.close)
-          });
-          lastT = t;
-        }
-      }
-      const goldList = ["Emami", "Bahar", "Half", "Qtr", "Mithqal", "Gold18"];
-      const cat = goldList.includes(sym) ? "gold" : "fiat";
-      return res.status(200).json({ symbol: sym, category: cat, candles: cleaned });
+      return res.status(200).json({ symbol: sym, timeframe: tf, candles: rows });
     }
-
-    return res.status(200).json({ symbol: sym, category: "fiat", candles: [] });
+    return res.status(200).json({ symbol: sym, timeframe: tf, candles: [] });
   } catch (e) {
-    return res.status(500).json({ error: e.message });
+    return res.status(200).json({ symbol: sym, timeframe: tf, candles: [] });
   }
 };
