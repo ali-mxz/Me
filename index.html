@@ -9,7 +9,7 @@
     body {
       background: #0f131a;
       color: #e2e8f0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Tahoma, sans-serif;
       height: 100vh;
       display: flex;
       flex-direction: column;
@@ -22,35 +22,34 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
-    #sym { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
-    #prc { font-size: 15px; font-weight: 700; color: #26a69a; font-family: monospace; }
+    #title-box { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+    #title-box.rtl { direction: rtl; font-family: Tahoma, -apple-system, sans-serif; }
+    #coin-icon { width: 22px; height: 22px; border-radius: 50%; object-fit: contain; display: none; }
+    #prc { font-size: 15px; font-weight: 700; color: #26a69a; font-family: monospace; white-space: nowrap; }
     #bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 14px;
+      padding: 6px 10px;
       background: #131720;
       border-bottom: 1px solid #1e2430;
-      font-size: 12px;
+      gap: 6px;
     }
-    .tfs { display: flex; gap: 6px; }
+    .tfs { display: flex; gap: 4px; overflow-x: auto; }
     .tf-btn {
       background: #1e2430;
       color: #94a3b8;
       border: 1px solid #2b3342;
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 12px;
+      padding: 4px 7px;
+      border-radius: 5px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
     }
-    .tf-btn.active {
-      background: #2563eb;
-      color: #ffffff;
-      border-color: #3b82f6;
-    }
-    #ohlc { font-family: monospace; font-size: 11px; color: #94a3b8; }
+    .tf-btn.active { background: #2563eb; color: #ffffff; border-color: #3b82f6; }
+    #ohlc { font-family: monospace; font-size: 10px; color: #94a3b8; white-space: nowrap; }
     #wrap { flex: 1; position: relative; width: 100%; touch-action: none; }
     canvas { display: block; width: 100%; height: 100%; }
     #msg {
@@ -69,16 +68,23 @@
 </head>
 <body>
   <div id="top">
-    <span id="sym">🦎 Loading...</span>
+    <div id="title-box">
+      <img id="coin-icon" src="" alt="" />
+      <span id="sym">Loading...</span>
+    </div>
     <span id="prc">--</span>
   </div>
   <div id="bar">
     <div class="tfs">
+      <button class="tf-btn" data-tf="1m">1m</button>
+      <button class="tf-btn" data-tf="5m">5m</button>
       <button class="tf-btn" data-tf="15m">15m</button>
       <button class="tf-btn" data-tf="1H">1H</button>
+      <button class="tf-btn" data-tf="4H">4H</button>
       <button class="tf-btn active" data-tf="1D">1D</button>
+      <button class="tf-btn" data-tf="1W">1W</button>
     </div>
-    <div id="ohlc">Touch chart to inspect</div>
+    <div id="ohlc">Pinch / Drag</div>
   </div>
   <div id="wrap">
     <div id="msg">Loading chart...</div>
@@ -86,26 +92,70 @@
   </div>
   <script src="https://telegram.org" async></script>
   <script>
+    const META = {
+      USDT_IRT: { title: "Tether/IRT", icon: "https://coincap.io" },
+      BTC: { title: "Bitcoin/USDT", icon: "https://coincap.io" },
+      ETH: { title: "Ethereum/USDT", icon: "https://coincap.io" },
+      XRP: { title: "XRP/USDT", icon: "https://coincap.io" },
+      SOL: { title: "Solana/USDT", icon: "https://coincap.io" },
+      PAXG: { title: "PAX Gold/USDT", icon: "https://coincap.io" },
+      SLVON: { title: "Silver (Ounce)/USD", icon: "https://icons8.com" },
+      COPXON: { title: "Copper/USD", icon: "https://icons8.com" },
+      USOON: { title: "WTI Crude Oil/USD", icon: "https://icons8.com" },
+      GRAM: { title: "Toncoin/USDT", icon: "https://coincap.io" },
+      DOGE: { title: "Dogecoin/USDT", icon: "https://coincap.io" },
+      LINK: { title: "Chainlink/USDT", icon: "https://coincap.io" },
+      XMR: { title: "Monero/USDT", icon: "https://coincap.io" },
+      BNB: { title: "BNB/USDT", icon: "https://coincap.io" },
+      TRX: { title: "TRON/USDT", icon: "https://coincap.io" },
+      ADA: { title: "Cardano/USDT", icon: "https://coincap.io" },
+      ZEC: { title: "Zcash/USDT", icon: "https://coincap.io" },
+      SUI: { title: "Sui/USDT", icon: "https://coincap.io" },
+      LTC: { title: "Litecoin/USDT", icon: "https://coincap.io" },
+      NOT: { title: "Notcoin/USDT", icon: "https://coincap.io" },
+      USD: { title: "🇺🇸 US Dollar" }, EUR: { title: "🇪🇺 Euro" },
+      GBP: { title: "🇬🇧 Pound Sterling" }, CHF: { title: "🇨🇭 Swiss Franc" },
+      TRY: { title: "🇹🇷 Turkish Lira" }, JPY: { title: "🇯🇵 Japanese Yen" },
+      THB: { title: "🇹🇭 Thai Baht" }, RUB: { title: "🇷🇺 Russian Ruble" },
+      CNY: { title: "🇨🇳 Renminbi (Yuan)" }, AED: { title: "🇦🇪 Emirati Dirham" },
+      SGD: { title: "🇸🇬 Singapore Dollar" }, CAD: { title: "🇨🇦 Canadian Dollar" },
+      AUD: { title: "🇦🇺 Australian Dollar" }, NZD: { title: "🇳🇿 New Zealand Dollar" },
+      KWD: { title: "🇰🇼 Kuwaiti Dinar" }, MYR: { title: "🇲🇾 Malaysian Ringgit" },
+      DKK: { title: "🇩🇰 Danish Krone" }, SEK: { title: "🇸🇪 Swedish Krona" },
+      NOK: { title: "🇳🇴 Norwegian Krone" }, IQD: { title: "🇮🇶 Iraqi Dinar" },
+      Emami: { title: "سکه امامی", rtl: true, icon: "https://icons8.com" },
+      Bahar: { title: "سکه بهار آزادی", rtl: true, icon: "https://icons8.com" },
+      Half: { title: "نیم سکه", rtl: true, icon: "https://icons8.com" },
+      Qtr: { title: "ربع سکه", rtl: true, icon: "https://icons8.com" },
+      Mithqal: { title: "یک مثقال طلای آب‌شده", rtl: true, icon: "https://icons8.com" },
+      Gold18: { title: "یک گرم طلای ۱۸ عیار", rtl: true, icon: "https://icons8.com" }
+    };
+
     let param = new URLSearchParams(location.search).get("tgWebAppStartParam") || "BTC";
     if (window.Telegram?.WebApp) {
       window.Telegram.WebApp.ready();
       window.Telegram.WebApp.expand();
-      if (window.Telegram.WebApp.initDataUnsafe?.start_param) {
-        param = window.Telegram.WebApp.initDataUnsafe.start_param;
+      if (window.Telegram.WebApp.initDataUnsafe?.start_param) param = window.Telegram.WebApp.initDataUnsafe.start_param;
+    }
+
+    function applyHeader(sym) {
+      const m = META[sym] || { title: sym };
+      const box = document.getElementById("title-box");
+      const img = document.getElementById("coin-icon");
+      document.getElementById("sym").innerText = m.title;
+      box.classList.toggle("rtl", Boolean(m.rtl));
+      if (m.icon) {
+        img.src = m.icon;
+        img.style.display = "block";
+        img.onerror = () => { img.style.display = "none"; };
+      } else {
+        img.style.display = "none";
       }
     }
 
-    let currentTf = "1D";
-    let allCandles = [];
-    let viewCount = 80;
-    let offset = 0;
-    let hoverIdx = -1;
-    let isDragging = false;
-    let dragStartX = 0;
-    let dragStartOffset = 0;
-
-    const cv = document.getElementById("cv");
-    const ctx = cv.getContext("2d");
+    let currentTf = "1D", allCandles = [], viewCount = 75, offset = 0, hoverIdx = -1;
+    let pointers = new Map(), lastPinchDist = 0, dragStartX = 0, dragStartOffset = 0;
+    const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
 
     function fmtPrice(v) {
       if (v >= 1000) return v.toLocaleString("en-US", { maximumFractionDigits: 0 });
@@ -116,176 +166,120 @@
 
     function fmtDate(ts) {
       const d = new Date(ts * 1000);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      const hh = String(d.getHours()).padStart(2, "0");
-      const mm = String(d.getMinutes()).padStart(2, "0");
-      return currentTf === "1D" ? `${y}/${m}/${day}` : `${m}/${day} ${hh}:${mm}`;
+      const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
+      return (currentTf === "1D" || currentTf === "1W") ? `${y}/${m}/${day}` : `${m}/${day} ${hh}:${mm}`;
     }
-
     function draw() {
-      const dpr = window.devicePixelRatio || 1;
-      const w = cv.clientWidth;
-      const h = cv.clientHeight;
-      cv.width = w * dpr;
-      cv.height = h * dpr;
-      ctx.scale(dpr, dpr);
-
-      ctx.fillStyle = "#0f131a";
-      ctx.fillRect(0, 0, w, h);
-
+      const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+      cv.width = w * dpr; cv.height = h * dpr; ctx.scale(dpr, dpr);
+      ctx.fillStyle = "#0f131a"; ctx.fillRect(0, 0, w, h);
       if (!allCandles.length) return;
 
-      const end = Math.max(1, allCandles.length - offset);
-      const start = Math.max(0, end - viewCount);
+      const end = Math.max(1, allCandles.length - offset), start = Math.max(0, end - viewCount);
       const visible = allCandles.slice(start, end);
       if (!visible.length) return;
 
-      const padR = 68, padT = 16, padB = 26;
-      const cw = w - padR;
-      const ch = h - padT - padB;
-
+      const padR = 68, padT = 16, padB = 26, cw = w - padR, ch = h - padT - padB;
       let min = Infinity, max = -Infinity;
-      for (const c of visible) {
-        if (c.low < min) min = c.low;
-        if (c.high > max) max = c.high;
-      }
-      const margin = (max - min) * 0.06 || 1;
-      min -= margin;
-      max += margin;
+      for (const c of visible) { if (c.low < min) min = c.low; if (c.high > max) max = c.high; }
+      const margin = (max - min) * 0.06 || (max * 0.002) || 1;
+      min -= margin; max += margin;
       const range = (max - min) || 1;
 
-      ctx.strokeStyle = "#181e29";
-      ctx.fillStyle = "#64748b";
-      ctx.font = "11px monospace";
-      ctx.textAlign = "left";
+      ctx.strokeStyle = "#181e29"; ctx.fillStyle = "#64748b"; ctx.font = "11px monospace"; ctx.textAlign = "left";
       for (let i = 0; i <= 4; i++) {
-        const y = padT + (ch * i / 4);
-        const val = max - (range * i / 4);
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(cw, y);
-        ctx.stroke();
+        const y = padT + (ch * i / 4), val = max - (range * i / 4);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
         ctx.fillText(fmtPrice(val), cw + 6, y + 4);
       }
 
-      const step = cw / visible.length;
-      const bodyW = Math.max(2, step * 0.65);
-
+      const step = cw / visible.length, bodyW = Math.max(2, step * 0.65);
       for (let i = 0; i < visible.length; i++) {
-        const c = visible.at(i);
-        const x = i * step + step / 2;
-        const yO = padT + ((max - c.open) / range) * ch;
-        const yC = padT + ((max - c.close) / range) * ch;
-        const yH = padT + ((max - c.high) / range) * ch;
-        const yL = padT + ((max - c.low) / range) * ch;
-
+        const c = visible.at(i), x = i * step + step / 2;
+        const yO = padT + ((max - c.open) / range) * ch, yC = padT + ((max - c.close) / range) * ch;
+        const yH = padT + ((max - c.high) / range) * ch, yL = padT + ((max - c.low) / range) * ch;
         const up = c.close >= c.open;
-        ctx.strokeStyle = up ? "#26a69a" : "#ef5350";
-        ctx.fillStyle = up ? "#26a69a" : "#ef5350";
-
-        ctx.beginPath();
-        ctx.moveTo(x, yH);
-        ctx.lineTo(x, yL);
-        ctx.stroke();
-
-        const top = Math.min(yO, yC);
-        const bh = Math.max(1.5, Math.abs(yC - yO));
-        ctx.fillRect(x - bodyW / 2, top, bodyW, bh);
-
+        ctx.strokeStyle = up ? "#26a69a" : "#ef5350"; ctx.fillStyle = up ? "#26a69a" : "#ef5350";
+        ctx.beginPath(); ctx.moveTo(x, yH); ctx.lineTo(x, yL); ctx.stroke();
+        ctx.fillRect(x - bodyW / 2, Math.min(yO, yC), bodyW, Math.max(2, Math.abs(yC - yO)));
         if (i === 0 || i === Math.floor(visible.length / 2) || i === visible.length - 1) {
-          ctx.fillStyle = "#64748b";
-          ctx.textAlign = "center";
-          ctx.fillText(fmtDate(c.time), x, h - 8);
-          ctx.textAlign = "left";
+          ctx.fillStyle = "#64748b"; ctx.textAlign = "center";
+          ctx.fillText(fmtDate(c.time), x, h - 8); ctx.textAlign = "left";
         }
       }
 
       if (hoverIdx >= 0 && hoverIdx < visible.length) {
-        const hc = visible.at(hoverIdx);
-        const hx = hoverIdx * step + step / 2;
-        const hy = padT + ((max - hc.close) / range) * ch;
+        const hc = visible.at(hoverIdx), hx = hoverIdx * step + step / 2, hy = padT + ((max - hc.close) / range) * ch;
         ctx.strokeStyle = "rgba(148, 163, 184, 0.4)";
-        ctx.beginPath();
-        ctx.moveTo(hx, padT);
-        ctx.lineTo(hx, padT + ch);
-        ctx.moveTo(0, hy);
-        ctx.lineTo(cw, hy);
-        ctx.stroke();
-        document.getElementById("ohlc").innerText = `${fmtDate(hc.time)} | C: ${fmtPrice(hc.close)}`;
+        ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + ch); ctx.moveTo(0, hy); ctx.lineTo(cw, hy); ctx.stroke();
+        document.getElementById("ohlc").innerText = `${fmtDate(hc.time)} | ${fmtPrice(hc.close)}`;
       }
     }
 
-    async function fetchChart(tf) {
+    async function fetchChart(tf, silent = false) {
       currentTf = tf;
       document.querySelectorAll(".tf-btn").forEach(b => b.classList.toggle("active", b.dataset.tf === tf));
-      document.getElementById("msg").style.display = "flex";
-      document.getElementById("msg").innerText = "Loading candles...";
+      if (!silent) { document.getElementById("msg").style.display = "flex"; document.getElementById("msg").innerText = "Loading..."; }
       try {
-        if (window.Telegram?.WebApp?.initDataUnsafe?.start_param) {
-          param = window.Telegram.WebApp.initDataUnsafe.start_param;
-        }
+        if (window.Telegram?.WebApp?.initDataUnsafe?.start_param) param = window.Telegram.WebApp.initDataUnsafe.start_param;
         const r = await fetch(`/api/chart?sym=${encodeURIComponent(param)}&tf=${encodeURIComponent(tf)}`);
         const d = await r.json();
-        document.getElementById("sym").innerText = `🦎 ${d.symbol || param}`;
+        applyHeader(d.symbol || param);
         allCandles = d.candles || [];
-        offset = 0;
-        hoverIdx = -1;
-        if (!allCandles.length) {
-          document.getElementById("msg").innerText = `No ${tf} history yet`;
-          draw();
-          return;
-        }
-        const last = allCandles.at(-1).close;
-        document.getElementById("prc").innerText = fmtPrice(last);
-        document.getElementById("ohlc").innerText = `H: ${fmtPrice(allCandles.at(-1).high)}  L: ${fmtPrice(allCandles.at(-1).low)}`;
+        if (!silent) { offset = 0; hoverIdx = -1; }
+        if (!allCandles.length) { document.getElementById("msg").innerText = `No ${tf} data yet`; draw(); return; }
+        document.getElementById("prc").innerText = fmtPrice(allCandles.at(-1).close);
+        if (hoverIdx < 0) document.getElementById("ohlc").innerText = `H:${fmtPrice(allCandles.at(-1).high)} L:${fmtPrice(allCandles.at(-1).low)}`;
         document.getElementById("msg").style.display = "none";
         draw();
-      } catch (e) {
-        document.getElementById("msg").innerText = "Failed to load chart.";
-      }
+      } catch (e) { if (!silent) document.getElementById("msg").innerText = "Connection error"; }
     }
 
-    document.querySelectorAll(".tf-btn").forEach(btn => {
-      btn.addEventListener("click", () => fetchChart(btn.dataset.tf));
-    });
+    document.querySelectorAll(".tf-btn").forEach(btn => btn.addEventListener("click", () => fetchChart(btn.dataset.tf, false)));
 
     cv.addEventListener("pointerdown", e => {
-      isDragging = true;
-      dragStartX = e.clientX;
-      dragStartOffset = offset;
-      updateHover(e.clientX);
+      pointers.set(e.pointerId, e);
+      if (pointers.size === 1) { dragStartX = e.clientX; dragStartOffset = offset; updateHover(e.clientX); }
+      else if (pointers.size === 2) {
+        const pts = Array.from(pointers.values());
+        lastPinchDist = Math.hypot(pts.at(0).clientX - pts.at(1).clientX, pts.at(0).clientY - pts.at(1).clientY);
+      }
     });
 
     cv.addEventListener("pointermove", e => {
+      if (pointers.has(e.pointerId)) pointers.set(e.pointerId, e);
+      if (pointers.size === 2) {
+        const pts = Array.from(pointers.values());
+        const dist = Math.hypot(pts.at(0).clientX - pts.at(1).clientX, pts.at(0).clientY - pts.at(1).clientY);
+        if (lastPinchDist > 0 && dist > 0) {
+          viewCount = Math.max(15, Math.min(300, Math.round(viewCount * (lastPinchDist / dist))));
+          lastPinchDist = dist; draw();
+        }
+        return;
+      }
       updateHover(e.clientX);
-      if (!isDragging || !allCandles.length) return;
-      const dx = e.clientX - dragStartX;
-      const step = (cv.clientWidth - 68) / viewCount;
-      const shift = Math.round(dx / step);
-      offset = Math.max(0, Math.min(Math.max(0, allCandles.length - 10), dragStartOffset + shift));
-      draw();
+      if (pointers.size === 1 && allCandles.length) {
+        const shift = Math.round((e.clientX - dragStartX) / ((cv.clientWidth - 68) / viewCount));
+        offset = Math.max(0, Math.min(Math.max(0, allCandles.length - 10), dragStartOffset + shift));
+        draw();
+      }
     });
 
-    window.addEventListener("pointerup", () => { isDragging = false; });
+    function clearPointer(e) { pointers.delete(e.pointerId); if (pointers.size < 2) lastPinchDist = 0; }
+    window.addEventListener("pointerup", clearPointer);
+    window.addEventListener("pointercancel", clearPointer);
 
     function updateHover(clientX) {
       if (!allCandles.length) return;
-      const rect = cv.getBoundingClientRect();
-      const x = clientX - rect.left;
-      const cw = rect.width - 68;
-      const end = Math.max(1, allCandles.length - offset);
-      const start = Math.max(0, end - viewCount);
-      const count = end - start;
-      if (x >= 0 && x <= cw && count > 0) {
-        hoverIdx = Math.min(count - 1, Math.floor(x / (cw / count)));
-        draw();
-      }
+      const rect = cv.getBoundingClientRect(), x = clientX - rect.left, cw = rect.width - 68;
+      const end = Math.max(1, allCandles.length - offset), start = Math.max(0, end - viewCount), count = end - start;
+      if (x >= 0 && x <= cw && count > 0) { hoverIdx = Math.min(count - 1, Math.floor(x / (cw / count))); draw(); }
     }
 
     window.addEventListener("resize", draw);
-    fetchChart("1D");
+    fetchChart("1D", false);
+    setInterval(() => fetchChart(currentTf, true), 4000);
   </script>
 </body>
 </html>
