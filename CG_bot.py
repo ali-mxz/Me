@@ -69,19 +69,19 @@ def get_fx_rates():
     except Exception:
         return {}
 
-def get_yesterday_closes():
-    """دریافت آخرین قیمت بسته شدن دیروز از Supabase برای جلوگیری از صفر شدن درصدها در نیمه‌شب"""
+def get_prev_day_closes():
     closes = {}
     if not SUPABASE_URL or not SUPABASE_KEY:
         return closes
     base = SUPABASE_URL[:-8] if SUPABASE_URL.endswith("/rest/v1") else SUPABASE_URL
+    cutoff = int(time.time()) - 43200
     try:
-        url = f"{base}/rest/v1/candles?timeframe=eq.1D&order=time.desc&limit=100&select=symbol,open,close"
+        url = f"{base}/rest/v1/candles?timeframe=eq.1D&time=lt.{cutoff}&order=time.desc&limit=100&select=symbol,close"
         rows = fetch_json(url, {"apikey": SUPABASE_KEY})
         for r in rows:
             s = r.get("symbol")
             if s and s not in closes:
-                closes[s] = float(r.get("open") or r.get("close") or 0)
+                closes[s] = float(r.get("close") or 0)
     except Exception:
         pass
     return closes
@@ -112,7 +112,7 @@ def build_post(tgju, fx_rates, prev_closes):
     now = datetime.now(timezone(timedelta(hours=3, minutes=30)))
     j_str = to_arabic(jdatetime.datetime.fromgregorian(datetime=now).strftime("%Y/%m/%d"))
     lines = [
-        f"{now.strftime('%a')}, {now.strftime('%Y-%m-%d')}\u2002\u2006🗓\u2002\u2006{now.strftime('%H:%M')}\u2002\u2006⏰\u2002\u2006{j_str}",
+        f"{now.strftime('%a')}, {now.strftime('%Y-%m-%d')}  🗓  {now.strftime('%H:%M')}  ⏰  {j_str}",
         "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"
     ]
 
@@ -153,16 +153,13 @@ def build_post(tgju, fx_rates, prev_closes):
         if toman_val > 0:
             saved_prices[db_sym] = toman_val
 
-        # درصد تغییر ۲۴ ساعته: اولویت با TGJU، و در صورت صفر بودن در نیمه‌شب، مقایسه با نرخ ثبت‌شده قبلی
         dp = parse_num(obj.get("dp"))
         dt = str(obj.get("dt", "")).lower()
         if dt == "low" and dp > 0:
             dp = -dp
 
         if dp == 0 and toman_val > 0 and db_sym in prev_closes and prev_closes[db_sym] > 0:
-            diff_pct = ((toman_val - prev_closes[db_sym]) / prev_closes[db_sym]) * 100.0
-            if abs(diff_pct) >= 0.05:
-                dp = diff_pct
+            dp = ((toman_val - prev_closes[db_sym]) / prev_closes[db_sym]) * 100.0
 
         usd_val = 0.0
         if item_type == "fx":
@@ -180,15 +177,14 @@ def build_post(tgju, fx_rates, prev_closes):
         linked_label = f'<a href="{app_url}">{left_label}</a>'
 
         if item_type == "usd":
-            # فضای هم‌عرض دقیق با ستون ریت ردیف‌های پایین تا درصد تراز بماند
-            rate_part = "\u2002\u2002\u2002\u2002\u2006"
+            rate_part = "\u2002\u2002\u2002\u2002\u2002"
         else:
             rate_num = fmt_usd_val(usd_val)
             rate_part = f"$<code>{rate_num}</code>" if rate_num != "—" else "—"
 
-        if dp > 0:
+        if dp >= 0.05:
             dot, pct = "🟢", to_subscript(f"+{dp:.1f}")
-        elif dp < 0:
+        elif dp <= -0.05:
             dot, pct = "🔴", to_subscript(f"{dp:.1f}")
         else:
             dot, pct = "⚪️", to_subscript("0.0")
@@ -225,7 +221,7 @@ if __name__ == "__main__":
         time.sleep(150)
         tgju_data = get_tgju_data()
         fx_data = get_fx_rates()
-        prev_closes = get_yesterday_closes()
+        prev_closes = get_prev_day_closes()
         post_text, saved_prices = build_post(tgju_data, fx_data, prev_closes)
         record_live_prices(saved_prices)
         tg_call("sendMessage", {
