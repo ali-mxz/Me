@@ -1,7 +1,7 @@
 module.exports = async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   const rawSym = (req.query.sym || "BTC").trim();
-  const tf = (req.query.tf || "1D").trim();
+  const range = (req.query.range || "3M").trim();
 
   let sym = rawSym.includes("_") ? rawSym.split("_").pop() : rawSym;
   if (sym === "USDTUSD") sym = "USDT_IRT";
@@ -21,14 +21,21 @@ module.exports = async function handler(req, res) {
     LTC: "LTC_USDT", NOT: "NOT_USDT"
   };
 
-  const gateTfMap = {
-    "1m": "1m", "5m": "5m", "15m": "15m",
-    "1H": "1h", "4H": "4h", "1D": "1d", "1W": "7d"
+  const rangeLimits = {
+    "1D": { gateTf: "15m", gateLim: 96, dbTf: "15m", dbLim: 96 },
+    "1W": { gateTf: "1h", gateLim: 168, dbTf: "1H", dbLim: 168 },
+    "1M": { gateTf: "4h", gateLim: 180, dbTf: "1D", dbLim: 30 },
+    "3M": { gateTf: "1d", gateLim: 90, dbTf: "1D", dbLim: 90 },
+    "6M": { gateTf: "1d", gateLim: 180, dbTf: "1D", dbLim: 180 },
+    "1Y": { gateTf: "1d", gateLim: 365, dbTf: "1D", dbLim: 365 },
+    "ALL": { gateTf: "1d", gateLim: 1000, dbTf: "1D", dbLim: 1000 }
   };
 
-  if (gateMap[sym] && gateTfMap[tf]) {
+  const cfg = rangeLimits[range] || rangeLimits["3M"];
+
+  if (gateMap[sym]) {
     try {
-      const gUrl = `https://gateio.ws{gateMap[sym]}&interval=${gateTfMap[tf]}&limit=300`;
+      const gUrl = `https://gateio.ws{gateMap[sym]}&interval=${cfg.gateTf}&limit=${cfg.gateLim}`;
       const gr = await fetch(gUrl);
       const rows = await gr.json();
       if (Array.isArray(rows) && rows.length > 0) {
@@ -39,7 +46,7 @@ module.exports = async function handler(req, res) {
           low: parseFloat(c.at(4)),
           close: parseFloat(c.at(2))
         }));
-        return res.status(200).json({ symbol: sym, timeframe: tf, candles });
+        return res.status(200).json({ symbol: sym, range, candles });
       }
     } catch (e) {}
   }
@@ -49,23 +56,24 @@ module.exports = async function handler(req, res) {
   const sbKey = (process.env.SUPABASE_KEY || "").trim();
 
   try {
-    if (!sbUrl || !sbKey) return res.status(200).json({ symbol: sym, timeframe: tf, candles: [] });
+    if (!sbUrl || !sbKey) return res.status(200).json({ symbol: sym, range, candles: [] });
 
-    let dbTf = tf;
-    if (tf === "1m" || tf === "5m") dbTf = "15m";
-    if (tf === "4H") dbTf = "1H";
-    if (tf === "1W") dbTf = "1D";
+    let queryUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(sym)}&timeframe=eq.${cfg.dbTf}&order=time.desc&limit=${cfg.dbLim}`;
+    let r = await fetch(queryUrl, { headers: { apikey: sbKey } });
+    let rows = await r.json();
 
-    const queryUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(sym)}&timeframe=eq.${encodeURIComponent(dbTf)}&order=time.desc&limit=1000`;
-    const r = await fetch(queryUrl, { headers: { apikey: sbKey } });
-    const rows = await r.json();
+    if ((!Array.isArray(rows) || rows.length < 5) && cfg.dbTf !== "1D") {
+      queryUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(sym)}&timeframe=eq.1D&order=time.desc&limit=30`;
+      r = await fetch(queryUrl, { headers: { apikey: sbKey } });
+      rows = await r.json();
+    }
 
     if (Array.isArray(rows) && rows.length > 0) {
       rows.reverse();
-      return res.status(200).json({ symbol: sym, timeframe: tf, candles: rows });
+      return res.status(200).json({ symbol: sym, range, candles: rows });
     }
-    return res.status(200).json({ symbol: sym, timeframe: tf, candles: [] });
+    return res.status(200).json({ symbol: sym, range, candles: [] });
   } catch (e) {
-    return res.status(200).json({ symbol: sym, timeframe: tf, candles: [] });
+    return res.status(200).json({ symbol: sym, range, candles: [] });
   }
 };
