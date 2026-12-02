@@ -2,53 +2,56 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Lizhart</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body {
-      background: #0f131a;
+      background: #0b0e14;
       color: #e2e8f0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Tahoma, sans-serif;
-      height: 100vh;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      padding-bottom: env(safe-area-inset-bottom, 8px);
     }
     #top {
       padding: 10px 14px;
-      background: #161b24;
-      border-bottom: 1px solid #232a36;
+      background: #131722;
+      border-bottom: 1px solid #1e222d;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
     #title-box { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
-    #title-box.rtl { direction: rtl; font-family: Tahoma, -apple-system, sans-serif; margin-left: auto; }
+    #title-box.rtl { direction: rtl; font-family: Tahoma, -apple-system, sans-serif; }
     #coin-icon { width: 22px; height: 22px; object-fit: contain; display: none; }
+    #prc-box { display: flex; align-items: center; gap: 6px; }
+    #live-dot { width: 7px; height: 7px; border-radius: 50%; background: #26a69a; box-shadow: 0 0 6px #26a69a; }
     #prc { font-size: 15px; font-weight: 700; color: #26a69a; font-family: monospace; white-space: nowrap; }
     #bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 6px 10px;
-      background: #131720;
-      border-bottom: 1px solid #1e2430;
+      background: #0f131a;
+      border-bottom: 1px solid #1e222d;
       gap: 6px;
     }
     .tfs { display: flex; gap: 4px; overflow-x: auto; }
     .tf-btn {
-      background: #1e2430;
-      color: #94a3b8;
-      border: 1px solid #2b3342;
+      background: #181c27;
+      color: #848e9c;
+      border: 1px solid #252a37;
       padding: 4px 7px;
       border-radius: 5px;
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
     }
-    .tf-btn.active { background: #2563eb; color: #ffffff; border-color: #3b82f6; }
+    .tf-btn.active { background: #2962ff; color: #ffffff; border-color: #2962ff; }
     #ohlc { font-family: monospace; font-size: 10px; color: #94a3b8; white-space: nowrap; }
     #wrap { flex: 1; position: relative; width: 100%; touch-action: none; }
     canvas { display: block; width: 100%; height: 100%; touch-action: none; }
@@ -68,10 +71,13 @@
 </head>
 <body>
   <div id="top">
-    <span id="prc">--</span>
     <div id="title-box">
       <img id="coin-icon" src="" alt="" />
       <span id="sym">Loading...</span>
+    </div>
+    <div id="prc-box">
+      <span id="live-dot"></span>
+      <span id="prc">--</span>
     </div>
   </div>
   <div id="bar">
@@ -84,7 +90,7 @@
       <button class="tf-btn" data-tf="1Y">1Y</button>
       <button class="tf-btn" data-tf="ALL">ALL</button>
     </div>
-    <div id="ohlc">Pinch / Drag</div>
+    <div id="ohlc">O:-- H:-- L:-- C:--</div>
   </div>
   <div id="wrap">
     <div id="msg">Loading chart...</div>
@@ -94,25 +100,25 @@
   <script>
     const META = {
       USDT_IRT: { title: "Tether/IRT", icon: "/ico/usdt.ico" },
-      BTC: { title: "Bitcoin/USDT", icon: "/ico/btc.ico" },
-      ETH: { title: "Ethereum/USDT", icon: "/ico/eth.ico" },
-      XRP: { title: "XRP/USDT", icon: "/ico/xrp.ico" },
-      SOL: { title: "Solana/USDT", icon: "/ico/sol.ico" },
-      PAXG: { title: "PAX Gold/USDT", icon: "/ico/paxg.ico" },
+      BTC: { title: "Bitcoin/USDT", icon: "/ico/btc.ico", ws: "BTC_USDT" },
+      ETH: { title: "Ethereum/USDT", icon: "/ico/eth.ico", ws: "ETH_USDT" },
+      XRP: { title: "XRP/USDT", icon: "/ico/xrp.ico", ws: "XRP_USDT" },
+      SOL: { title: "Solana/USDT", icon: "/ico/sol.ico", ws: "SOL_USDT" },
+      PAXG: { title: "PAX Gold/USDT", icon: "/ico/paxg.ico", ws: "PAXG_USDT" },
       SLVON: { title: "Ondo Silver (SLVON)/USD", icon: "/ico/slvon.ico" },
       COPXON: { title: "Ondo Copper (COPXON)/USD", icon: "/ico/copxon.ico" },
       USOON: { title: "Ondo US Oil (USOON)/USD", icon: "/ico/usoon.ico" },
-      GRAM: { title: "Gram (TON)/USDT", icon: "/ico/gram.ico" },
-      DOGE: { title: "Dogecoin/USDT", icon: "/ico/doge.ico" },
-      LINK: { title: "Chainlink/USDT", icon: "/ico/link.ico" },
-      XMR: { title: "Monero/USDT", icon: "/ico/xmr.ico" },
-      BNB: { title: "BNB/USDT", icon: "/ico/bnb.ico" },
-      TRX: { title: "TRON/USDT", icon: "/ico/trx.ico" },
-      ADA: { title: "Cardano/USDT", icon: "/ico/ada.ico" },
-      ZEC: { title: "Zcash/USDT", icon: "/ico/zec.ico" },
-      SUI: { title: "Sui/USDT", icon: "/ico/sui.ico" },
-      LTC: { title: "Litecoin/USDT", icon: "/ico/ltc.ico" },
-      NOT: { title: "Notcoin/USDT", icon: "/ico/not.ico" },
+      GRAM: { title: "Gram (TON)/USDT", icon: "/ico/gram.ico", ws: "TON_USDT" },
+      DOGE: { title: "Dogecoin/USDT", icon: "/ico/doge.ico", ws: "DOGE_USDT" },
+      LINK: { title: "Chainlink/USDT", icon: "/ico/link.ico", ws: "LINK_USDT" },
+      XMR: { title: "Monero/USDT", icon: "/ico/xmr.ico", ws: "XMR_USDT" },
+      BNB: { title: "BNB/USDT", icon: "/ico/bnb.ico", ws: "BNB_USDT" },
+      TRX: { title: "TRON/USDT", icon: "/ico/trx.ico", ws: "TRX_USDT" },
+      ADA: { title: "Cardano/USDT", icon: "/ico/ada.ico", ws: "ADA_USDT" },
+      ZEC: { title: "Zcash/USDT", icon: "/ico/zec.ico", ws: "ZEC_USDT" },
+      SUI: { title: "Sui/USDT", icon: "/ico/sui.ico", ws: "SUI_USDT" },
+      LTC: { title: "Litecoin/USDT", icon: "/ico/ltc.ico", ws: "LTC_USDT" },
+      NOT: { title: "Notcoin/USDT", icon: "/ico/not.ico", ws: "NOT_USDT" },
       USD: { title: "🇺🇸 US Dollar" }, EUR: { title: "🇪🇺 Euro" },
       GBP: { title: "🇬🇧 Pound Sterling" }, CHF: { title: "🇨🇭 Swiss Franc" },
       TRY: { title: "🇹🇷 Turkish Lira" }, JPY: { title: "🇯🇵 Japanese Yen" },
@@ -138,44 +144,73 @@
       if (window.Telegram.WebApp.initDataUnsafe?.start_param) param = window.Telegram.WebApp.initDataUnsafe.start_param;
     }
 
+    let currentSym = "BTC", currentRange = "3M", allCandles = [], viewCount = 90, offset = 0, hoverIdx = -1;
+    let pinchStartDist = 0, pinchStartCount = 90, dragStartX = 0, dragStartOffset = 0, wsConn = null;
+    const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+
     function applyHeader(sym) {
+      currentSym = sym;
       const m = META[sym] || { title: sym };
       const top = document.getElementById("top");
       const box = document.getElementById("title-box");
-      const prc = document.getElementById("prc");
+      const prcBox = document.getElementById("prc-box");
       const img = document.getElementById("coin-icon");
       document.getElementById("sym").innerText = m.title;
       box.classList.toggle("rtl", Boolean(m.rtl));
-      if (m.rtl) { top.insertBefore(prc, box); } else { top.insertBefore(box, prc); }
-      if (m.icon) {
-        img.src = m.icon;
-        img.style.display = "inline-block";
-      } else {
-        img.style.display = "none";
-      }
+      if (m.rtl) { top.insertBefore(prcBox, box); } else { top.insertBefore(box, prcBox); }
+      if (m.icon) { img.src = m.icon; img.style.display = "inline-block"; } else { img.style.display = "none"; }
     }
 
-    let currentRange = "3M", allCandles = [], viewCount = 90, offset = 0, hoverIdx = -1;
-    let pinchStartDist = 0, pinchStartCount = 90, dragStartX = 0, dragStartOffset = 0;
-    const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+    function connectRealtime(sym) {
+      if (wsConn) { try { wsConn.close(); } catch (e) {} wsConn = null; }
+      const m = META[sym];
+      if (!m || !m.ws) return;
+      try {
+        wsConn = new WebSocket("wss://api.gateio.ws/ws/v4/");
+        wsConn.onopen = () => {
+          wsConn.send(JSON.stringify({ time: Math.floor(Date.now() / 1000), channel: "spot.tickers", event: "subscribe", payload: [m.ws] }));
+        };
+        wsConn.onmessage = ev => {
+          const msg = JSON.parse(ev.data);
+          if (msg.event === "update" && msg.result && msg.result.last) {
+            const liveP = parseFloat(msg.result.last);
+            if (liveP > 0 && allCandles.length > 0) {
+              const lastC = allCandles.at(-1);
+              const prevP = lastC.close;
+              lastC.close = liveP;
+              if (liveP > lastC.high) lastC.high = liveP;
+              if (liveP < lastC.low) lastC.low = liveP;
+              const prcEl = document.getElementById("prc");
+              prcEl.innerText = fmtPrice(liveP);
+              prcEl.style.color = liveP >= prevP ? "#26a69a" : "#ef5350";
+              if (hoverIdx < 0) {
+                document.getElementById("ohlc").innerText = `O:${fmtPrice(lastC.open)} H:${fmtPrice(lastC.high)} L:${fmtPrice(lastC.low)} C:${fmtPrice(liveP)}`;
+              }
+              draw();
+            }
+          }
+        };
+      } catch (e) {}
+    }
 
     function fmtPrice(v) {
       if (v >= 1000) return v.toLocaleString("en-US", { maximumFractionDigits: 0 });
       if (v >= 10) return v.toFixed(2);
       if (v >= 1) return v.toFixed(3);
-      return v.toFixed(6);
+      return v.toFixed(5);
     }
 
-    function fmtDate(ts) {
+    function fmtDate(ts, full = false) {
       const d = new Date(ts * 1000);
-      const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
+      const y = String(d.getFullYear()).slice(-2), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
       const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
+      if (full) return `${d.getFullYear()}/${m}/${day} ${hh}:${mm}`;
       return (currentRange === "1D" || currentRange === "1W") ? `${m}/${day} ${hh}:${mm}` : `${y}/${m}/${day}`;
     }
     function draw() {
       const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
       cv.width = w * dpr; cv.height = h * dpr; ctx.scale(dpr, dpr);
-      ctx.fillStyle = "#0f131a"; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#0b0e14"; ctx.fillRect(0, 0, w, h);
       if (!allCandles.length) return;
 
       const countToShow = Math.min(allCandles.length, viewCount);
@@ -183,68 +218,95 @@
       const visible = allCandles.slice(start, end);
       if (!visible.length) return;
 
-      const padR = 68, padT = 16, padB = 26, cw = w - padR, ch = h - padT - padB;
+      const padR = 68, padT = 16, padB = 34, cw = w - padR, ch = h - padT - padB;
       let min = Infinity, max = -Infinity;
       for (const c of visible) { if (c.low < min) min = c.low; if (c.high > max) max = c.high; }
-      const margin = (max - min) * 0.06 || (max * 0.002) || 1;
+      const margin = (max - min) * 0.08 || (max * 0.002) || 1;
       min -= margin; max += margin;
       const range = (max - min) || 1;
 
-      ctx.strokeStyle = "#181e29"; ctx.fillStyle = "#64748b"; ctx.font = "11px monospace"; ctx.textAlign = "left";
+      ctx.strokeStyle = "#161b26"; ctx.fillStyle = "#64748b"; ctx.font = "10px monospace"; ctx.textAlign = "left";
       for (let i = 0; i <= 4; i++) {
         const y = padT + (ch * i / 4), val = max - (range * i / 4);
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
-        ctx.fillText(fmtPrice(val), cw + 6, y + 4);
+        ctx.fillText(fmtPrice(val), cw + 5, y + 3);
       }
 
       const step = cw / visible.length, bodyW = Math.max(1.5, Math.min(14, step * 0.65));
+      const tickStep = Math.max(1, Math.floor(visible.length / 4));
+
       for (let i = 0; i < visible.length; i++) {
         const c = visible.at(i), x = i * step + step / 2;
+        if (i > 0 && i % tickStep === 0) {
+          ctx.strokeStyle = "#161b26";
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke();
+          ctx.fillStyle = "#64748b"; ctx.textAlign = "center";
+          ctx.fillText(fmtDate(c.time), x, padT + ch + 14);
+          ctx.textAlign = "left";
+        }
         const yO = padT + ((max - c.open) / range) * ch, yC = padT + ((max - c.close) / range) * ch;
         const yH = padT + ((max - c.high) / range) * ch, yL = padT + ((max - c.low) / range) * ch;
         const up = c.close >= c.open;
         ctx.strokeStyle = up ? "#26a69a" : "#ef5350"; ctx.fillStyle = up ? "#26a69a" : "#ef5350";
         ctx.beginPath(); ctx.moveTo(x, yH); ctx.lineTo(x, yL); ctx.stroke();
         ctx.fillRect(x - bodyW / 2, Math.min(yO, yC), bodyW, Math.max(1.5, Math.abs(yC - yO)));
-        if (i === 0 || i === Math.floor(visible.length / 2) || i === visible.length - 1) {
-          ctx.fillStyle = "#64748b"; ctx.textAlign = "center";
-          ctx.fillText(fmtDate(c.time), x, h - 8); ctx.textAlign = "left";
-        }
       }
+
+      const lastC = visible.at(-1), lastY = padT + ((max - lastC.close) / range) * ch;
+      const isUp = lastC.close >= lastC.open;
+      ctx.strokeStyle = isUp ? "rgba(38,166,154,0.6)" : "rgba(239,83,80,0.6)";
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(0, lastY); ctx.lineTo(cw, lastY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = isUp ? "#26a69a" : "#ef5350";
+      ctx.fillRect(cw + 1, lastY - 8, padR - 2, 16);
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 10px monospace";
+      ctx.fillText(fmtPrice(lastC.close), cw + 4, lastY + 3);
 
       if (hoverIdx >= 0 && hoverIdx < visible.length) {
         const hc = visible.at(hoverIdx), hx = hoverIdx * step + step / 2, hy = padT + ((max - hc.close) / range) * ch;
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.4)";
+        ctx.strokeStyle = "rgba(226, 232, 240, 0.55)";
         ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + ch); ctx.moveTo(0, hy); ctx.lineTo(cw, hy); ctx.stroke();
-        document.getElementById("ohlc").innerText = `${fmtDate(hc.time)} | ${fmtPrice(hc.close)}`;
+
+        const lbl = fmtDate(hc.time, true);
+        const bw = lbl.length * 6.5 + 10, bx = Math.max(2, Math.min(cw - bw - 2, hx - bw / 2));
+        ctx.fillStyle = "#2962ff";
+        ctx.fillRect(bx, padT + ch + 2, bw, 18);
+        ctx.fillStyle = "#ffffff"; ctx.font = "bold 10px monospace"; ctx.textAlign = "center";
+        ctx.fillText(lbl, bx + bw / 2, padT + ch + 14);
+        ctx.textAlign = "left";
+
+        document.getElementById("ohlc").innerText = `O:${fmtPrice(hc.open)} H:${fmtPrice(hc.high)} L:${fmtPrice(hc.low)} C:${fmtPrice(hc.close)}`;
       }
     }
 
-    async function fetchChart(rng, silent = false) {
+    async function fetchChart(rng) {
       currentRange = rng;
       document.querySelectorAll(".tf-btn").forEach(b => b.classList.toggle("active", b.dataset.tf === rng));
-      if (!silent) { document.getElementById("msg").style.display = "flex"; document.getElementById("msg").innerText = "Loading..."; }
+      document.getElementById("msg").style.display = "flex"; document.getElementById("msg").innerText = "Loading...";
       try {
         if (window.Telegram?.WebApp?.initDataUnsafe?.start_param) param = window.Telegram.WebApp.initDataUnsafe.start_param;
         const r = await fetch(`/api/chart?sym=${encodeURIComponent(param)}&range=${encodeURIComponent(rng)}`);
         const d = await r.json();
-        applyHeader(d.symbol || param);
+        const sym = d.symbol || param;
+        applyHeader(sym);
         allCandles = d.candles || [];
-        if (!silent) { offset = 0; hoverIdx = -1; viewCount = allCandles.length; }
+        offset = 0; hoverIdx = -1; viewCount = allCandles.length;
         if (!allCandles.length) { document.getElementById("msg").innerText = `No ${rng} data yet`; draw(); return; }
-        document.getElementById("prc").innerText = fmtPrice(allCandles.at(-1).close);
-        if (hoverIdx < 0) document.getElementById("ohlc").innerText = `H:${fmtPrice(allCandles.at(-1).high)} L:${fmtPrice(allCandles.at(-1).low)}`;
+        const lastC = allCandles.at(-1);
+        document.getElementById("prc").innerText = fmtPrice(lastC.close);
+        document.getElementById("ohlc").innerText = `O:${fmtPrice(lastC.open)} H:${fmtPrice(lastC.high)} L:${fmtPrice(lastC.low)} C:${fmtPrice(lastC.close)}`;
         document.getElementById("msg").style.display = "none";
         draw();
-      } catch (e) { if (!silent) document.getElementById("msg").innerText = "Connection error"; }
+        connectRealtime(sym);
+      } catch (e) { document.getElementById("msg").innerText = "Connection error"; }
     }
 
-    document.querySelectorAll(".tf-btn").forEach(btn => btn.addEventListener("click", () => fetchChart(btn.dataset.tf, false)));
+    document.querySelectorAll(".tf-btn").forEach(btn => btn.addEventListener("click", () => fetchChart(btn.dataset.tf)));
 
     cv.addEventListener("touchstart", e => {
       if (e.touches.length === 1) {
-        dragStartX = e.touches.item(0).clientX;
-        dragStartOffset = offset;
+        dragStartX = e.touches.item(0).clientX; dragStartOffset = offset;
         updateHover(e.touches.item(0).clientX);
       } else if (e.touches.length === 2) {
         pinchStartDist = Math.hypot(e.touches.item(0).clientX - e.touches.item(1).clientX, e.touches.item(0).clientY - e.touches.item(1).clientY);
@@ -255,10 +317,7 @@
     cv.addEventListener("touchmove", e => {
       if (e.touches.length === 2 && pinchStartDist > 0) {
         const dist = Math.hypot(e.touches.item(0).clientX - e.touches.item(1).clientX, e.touches.item(0).clientY - e.touches.item(1).clientY);
-        if (dist > 0) {
-          viewCount = Math.max(15, Math.min(allCandles.length, Math.round(pinchStartCount * (pinchStartDist / dist))));
-          draw();
-        }
+        if (dist > 0) { viewCount = Math.max(15, Math.min(allCandles.length, Math.round(pinchStartCount * (pinchStartDist / dist)))); draw(); }
       } else if (e.touches.length === 1 && allCandles.length) {
         const cx = e.touches.item(0).clientX;
         updateHover(cx);
@@ -277,8 +336,7 @@
     }
 
     window.addEventListener("resize", draw);
-    fetchChart("3M", false);
-    setInterval(() => fetchChart(currentRange, true), 4000);
+    fetchChart("3M");
   </script>
 </body>
 </html>
