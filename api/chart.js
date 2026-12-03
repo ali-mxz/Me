@@ -43,13 +43,13 @@ module.exports = async function handler(req, res) {
   }
 
   const rangeLimits = {
-    "1D": { gateTf: "15m", gateLim: 97, dbTf: "15m", dbLim: 97 },
-    "1W": { gateTf: "1h", gateLim: 169, dbTf: "1H", dbLim: 169 },
-    "1M": { gateTf: "4h", gateLim: 180, dbTf: "1D", dbLim: 30 },
-    "3M": { gateTf: "1d", gateLim: 90, dbTf: "1D", dbLim: 90 },
-    "6M": { gateTf: "1d", gateLim: 180, dbTf: "1D", dbLim: 180 },
-    "1Y": { gateTf: "1d", gateLim: 365, dbTf: "1D", dbLim: 365 },
-    "ALL": { gateTf: "1d", gateLim: 1000, dbTf: "1D", dbLim: 5000 }
+    "1D": { gateTf: "15m", gateLim: 97, dbLim: 14 },
+    "1W": { gateTf: "1h", gateLim: 169, dbLim: 21 },
+    "1M": { gateTf: "4h", gateLim: 180, dbLim: 30 },
+    "3M": { gateTf: "1d", gateLim: 90, dbLim: 90 },
+    "6M": { gateTf: "1d", gateLim: 180, dbLim: 180 },
+    "1Y": { gateTf: "1d", gateLim: 365, dbLim: 365 },
+    "ALL": { gateTf: "1d", gateLim: 1000, dbLim: 5000 }
   };
 
   const cfg = rangeLimits[range] || rangeLimits["1D"];
@@ -86,16 +86,9 @@ module.exports = async function handler(req, res) {
       factor = sym === "USDT_IRT" ? 0.922 : 0.913;
     }
 
-    let queryUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(querySym)}&timeframe=eq.${cfg.dbTf}&order=time.desc&limit=${cfg.dbLim}`;
-    let r = await fetch(queryUrl, { headers: { apikey: sbKey } });
+    const queryUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(querySym)}&timeframe=eq.1D&order=time.desc&limit=${cfg.dbLim}`;
+    const r = await fetch(queryUrl, { headers: { apikey: sbKey } });
     let rows = await r.json();
-
-    if ((!Array.isArray(rows) || rows.length < 10) && cfg.dbTf !== "1D") {
-      const fallbackLim = range === "1D" ? 14 : 30;
-      queryUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(querySym)}&timeframe=eq.1D&order=time.desc&limit=${fallbackLim}`;
-      r = await fetch(queryUrl, { headers: { apikey: sbKey } });
-      rows = await r.json();
-    }
 
     if (Array.isArray(rows) && rows.length > 0) {
       rows.reverse();
