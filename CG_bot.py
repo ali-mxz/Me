@@ -68,23 +68,25 @@ def get_fx_rates():
         return d.get("rates", {})
     except Exception:
         return {}
-def get_prev_day_closes():
+
+def get_last_nonzero_closes():
     closes = {}
     if not SUPABASE_URL or not SUPABASE_KEY:
         return closes
     base = SUPABASE_URL[:-8] if SUPABASE_URL.endswith("/rest/v1") else SUPABASE_URL
     try:
-        url = f"{base}/rest/v1/candles?timeframe=eq.1D&order=time.desc&limit=120&select=symbol,time,close"
+        url = f"{base}/rest/v1/candles?timeframe=eq.1D&order=time.desc&limit=250&select=symbol,open,close"
         rows = fetch_json(url, {"apikey": SUPABASE_KEY})
-        seen_today = set()
+        latest = {}
         for r in rows:
             s = r.get("symbol")
-            if not s:
+            c = float(r.get("close") or 0)
+            if not s or c <= 0:
                 continue
-            if s not in seen_today:
-                seen_today.add(s)
-            elif s not in closes:
-                closes[s] = float(r.get("close") or 0)
+            if s not in latest:
+                latest[s] = c
+            elif s not in closes and abs(c - latest[s]) > 0.0001:
+                closes[s] = c
     except Exception:
         pass
     return closes
@@ -185,9 +187,9 @@ def build_post(tgju, fx_rates, prev_closes):
             rate_num = fmt_usd_val(usd_val)
             rate_part = f"$<code>{rate_num}</code>" if rate_num != "—" else "—"
 
-        if dp >= 0.05:
+        if dp >= 0.01:
             dot, pct = "🟢", to_subscript(f"+{dp:.1f}")
-        elif dp <= -0.05:
+        elif dp <= -0.01:
             dot, pct = "🔴", to_subscript(f"{dp:.1f}")
         else:
             dot, pct = "⚪️", to_subscript("0.0")
@@ -203,7 +205,7 @@ def build_post(tgju, fx_rates, prev_closes):
         pre_toman = "\u200a" if is_long else "\u2006"
         gap_mid = "\u2002\u200a" if code == "Gold18" else ("\u2002\u2006" if is_long else "\u2002\u2002")
 
-        lines.append(f"{flag}{linked_label}{g1}{rate_part}{gap_mid}{pct}{dot}{pre_toman}\u200eتومن{irt_sep}\u200e{irt_display}")
+        lines.append(f"{flag}{linked_label}{g1}{rate_part}{gap_mid}{dot}{pct}{pre_toman}\u200eتومن{irt_sep}\u200e{irt_display}")
 
     return "\n".join(lines), saved_prices
 
@@ -224,7 +226,7 @@ if __name__ == "__main__":
         time.sleep(150)
         tgju_data = get_tgju_data()
         fx_data = get_fx_rates()
-        prev_closes = get_prev_day_closes()
+        prev_closes = get_last_nonzero_closes()
         post_text, saved_prices = build_post(tgju_data, fx_data, prev_closes)
         record_live_prices(saved_prices)
         tg_call("sendMessage", {
