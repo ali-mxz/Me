@@ -68,19 +68,22 @@ def get_fx_rates():
         return d.get("rates", {})
     except Exception:
         return {}
-
 def get_prev_day_closes():
     closes = {}
     if not SUPABASE_URL or not SUPABASE_KEY:
         return closes
     base = SUPABASE_URL[:-8] if SUPABASE_URL.endswith("/rest/v1") else SUPABASE_URL
-    cutoff = int(time.time()) - 43200
     try:
-        url = f"{base}/rest/v1/candles?timeframe=eq.1D&time=lt.{cutoff}&order=time.desc&limit=100&select=symbol,close"
+        url = f"{base}/rest/v1/candles?timeframe=eq.1D&order=time.desc&limit=120&select=symbol,time,close"
         rows = fetch_json(url, {"apikey": SUPABASE_KEY})
+        seen_today = set()
         for r in rows:
             s = r.get("symbol")
-            if s and s not in closes:
+            if not s:
+                continue
+            if s not in seen_today:
+                seen_today.add(s)
+            elif s not in closes:
                 closes[s] = float(r.get("close") or 0)
     except Exception:
         pass
