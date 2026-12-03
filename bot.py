@@ -50,43 +50,22 @@ def fetch_json(host, path):
     with urllib.request.urlopen(req, timeout=15) as r:
         return json.loads(r.read().decode("utf-8"))
 
-def get_free_usd_toman():
-    try:
-        tgju = fetch_json("call5.tgju" + ".org", "/ajax.json").get("current", {})
-        fx = fetch_json("open.er-api" + ".com", "/v6/latest/USD").get("rates", {})
-        eur_p = float(str(tgju.get("price_eur", {}).get("p", 0)).replace(",", "")) / 10.0
-        eur_r = float(fx.get("EUR", 0))
-        if eur_p > 10000 and eur_r > 0:
-            return eur_p * eur_r
-    except Exception:
-        pass
-    return 0.0
-
 def get_usdt_irt():
-    exchange_usdt = 0.0
     try:
         d = fetch_json("api.nobitex" + ".ir", "/market/stats?srcCurrency=usdt&dstCurrency=rls")
         p = float(d["stats"]["usdt-rls"]["latest"]) / 10.0
         if p > 10000:
-            exchange_usdt = p
+            return p
     except Exception:
         pass
-
-    if exchange_usdt <= 0:
-        try:
-            d = fetch_json("api.wallex" + ".ir", "/v1/markets")
-            p = float(d["result"]["symbols"]["USDTTMN"]["stats"]["lastPrice"])
-            if p > 10000:
-                exchange_usdt = p
-        except Exception:
-            pass
-
-    free_usd = get_free_usd_toman()
-    if free_usd > 10000:
-        market_usdt = free_usd * 1.012
-        return max(exchange_usdt, market_usdt)
-
-    return exchange_usdt
+    try:
+        d = fetch_json("api.wallex" + ".ir", "/v1/markets")
+        p = float(d["result"]["symbols"]["USDTTMN"]["stats"]["lastPrice"])
+        if p > 10000:
+            return p
+    except Exception:
+        pass
+    return 0.0
 
 def get_cryptos():
     prices = {}
@@ -137,7 +116,6 @@ def get_commodities():
         except Exception:
             pass
     return comm
-
 def fmt_num(v, is_usdt=False):
     if v <= 0:
         return "—"
@@ -158,7 +136,7 @@ def pad_compact(sym):
     g1 = "\u2006" * max(1, round((5.0 - w_s) * 2))
     g2 = "\u2006" * 2
     return g1, g2
-    
+
 def build_post(usdt_irt, cryptos, comms):
     now = datetime.now(timezone(timedelta(hours=3, minutes=30)))
     j_str = to_arabic(jdatetime.datetime.fromgregorian(datetime=now).strftime("%Y/%m/%d"))
@@ -202,7 +180,12 @@ def build_post(usdt_irt, cryptos, comms):
             dot, pct = "⚪️", to_subscript("0.0")
 
         g1, g2 = pad_compact(sym)
-        if irt_val >= 1_000_000_000:
+        if irt_val >= 10_000_000_000:
+            g1 = ""
+            g2_use = ""
+            pre_toman = ""
+            irt_sep = "\u200a"
+        elif irt_val >= 1_000_000_000:
             g1 = "\u200a"
             g2_use = "\u200a"
             pre_toman = ""
@@ -223,7 +206,7 @@ def build_post(usdt_irt, cryptos, comms):
         else:
             usd_part = f"$<code>{num_str}</code>"
 
-        lines.append(f"▫️{link}{g1}{usd_part}{g2_use}{pct}{dot}{pre_toman}\u200eتومن{irt_sep}\u200e{irt_display}")
+        lines.append(f"▫️{link}{g1}{usd_part}{g2_use}{dot}{pct}{pre_toman}\u200eتومن{irt_sep}\u200e{irt_display}")
 
     if len(tracker) >= 2:
         hi = max(tracker, key=lambda x: x["chg"])
@@ -240,12 +223,8 @@ def tg_call(method, payload):
     try:
         with urllib.request.urlopen(req, timeout=15) as r:
             return json.loads(r.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        err_body = e.read().decode("utf-8", errors="ignore")
-        print(f"Telegram API Error ({e.code}): {err_body}")
-        return None
     except Exception as e:
-        print(f"Network/TG Error: {e}")
+        print(f"TG Error: {e}")
         return None
 
 if __name__ == "__main__":
