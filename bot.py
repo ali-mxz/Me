@@ -158,7 +158,7 @@ def pad_compact(sym):
     g1 = "\u2006" * max(1, round((5.0 - w_s) * 2))
     g2 = "\u2006" * 2
     return g1, g2
-
+    
 def build_post(usdt_irt, cryptos, comms):
     now = datetime.now(timezone(timedelta(hours=3, minutes=30)))
     j_str = to_arabic(jdatetime.datetime.fromgregorian(datetime=now).strftime("%Y/%m/%d"))
@@ -202,8 +202,19 @@ def build_post(usdt_irt, cryptos, comms):
             dot, pct = "⚪️", to_subscript("0.0")
 
         g1, g2 = pad_compact(sym)
-        if irt_val >= 10_000_000_000:
-            g1 = "\u2009"
+        if irt_val >= 1_000_000_000:
+            g1 = "\u200a"
+            g2_use = "\u200a"
+            pre_toman = ""
+            irt_sep = "\u200a"
+        elif irt_val >= 100_000_000:
+            g2_use = g2
+            pre_toman = "\u2006"
+            irt_sep = "\u200a"
+        else:
+            g2_use = g2
+            pre_toman = "\u2006"
+            irt_sep = "\u2009"
 
         if num_str == "—":
             usd_part = "—"
@@ -212,9 +223,6 @@ def build_post(usdt_irt, cryptos, comms):
         else:
             usd_part = f"$<code>{num_str}</code>"
 
-        irt_sep = "\u200a" if irt_val >= 100_000_000 else "\u2009"
-        pre_toman = "\u2006"
-        g2_use = "\u200a" if irt_val >= 1_000_000_000 else g2
         lines.append(f"▫️{link}{g1}{usd_part}{g2_use}{pct}{dot}{pre_toman}\u200eتومن{irt_sep}\u200e{irt_display}")
 
     if len(tracker) >= 2:
