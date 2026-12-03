@@ -21,6 +21,27 @@ module.exports = async function handler(req, res) {
     LTC: "LTC_USDT", NOT: "NOT_USDT"
   };
 
+  const ccSymMap = {
+    BTC: "BTC", ETH: "ETH", XRP: "XRP", SOL: "SOL", PAXG: "PAXG",
+    GRAM: "TON", DOGE: "DOGE", LINK: "LINK", XMR: "XMR", BNB: "BNB",
+    TRX: "TRX", ADA: "ADA", ZEC: "ZEC", SUI: "SUI", LTC: "LTC", NOT: "NOT"
+  };
+
+  if (range === "ALL" && ccSymMap[sym]) {
+    try {
+      const ccUrl = `https://cryptocompare.com{ccSymMap[sym]}&tsym=USD&allData=true`;
+      const cr = await fetch(ccUrl);
+      const cd = await cr.json();
+      const rawList = cd?.Data?.Data || [];
+      const candles = rawList
+        .filter(c => c.close > 0)
+        .map(c => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }));
+      if (candles.length > 0) {
+        return res.status(200).json({ symbol: sym, mode: "candle", candles });
+      }
+    } catch (e) {}
+  }
+
   const rangeLimits = {
     "1D": { gateTf: "15m", gateLim: 97, dbTf: "15m", dbLim: 97 },
     "1W": { gateTf: "1h", gateLim: 169, dbTf: "1H", dbLim: 169 },
@@ -28,7 +49,7 @@ module.exports = async function handler(req, res) {
     "3M": { gateTf: "1d", gateLim: 90, dbTf: "1D", dbLim: 90 },
     "6M": { gateTf: "1d", gateLim: 180, dbTf: "1D", dbLim: 180 },
     "1Y": { gateTf: "1d", gateLim: 365, dbTf: "1D", dbLim: 365 },
-    "ALL": { gateTf: "1d", gateLim: 1000, dbTf: "1D", dbLim: 3650 }
+    "ALL": { gateTf: "1d", gateLim: 1000, dbTf: "1D", dbLim: 5000 }
   };
 
   const cfg = rangeLimits[range] || rangeLimits["1D"];
