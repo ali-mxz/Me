@@ -22,13 +22,13 @@ module.exports = async function handler(req, res) {
   };
 
   const rangeLimits = {
-    "1D": { gateTf: "15m", gateLim: 96, dbTf: "15m", dbLim: 96 },
-    "1W": { gateTf: "1h", gateLim: 168, dbTf: "1H", dbLim: 168 },
-    "1M": { gateTf: "4h", gateLim: 180, dbTf: "1D", dbLim: 30 },
-    "3M": { gateTf: "1d", gateLim: 90, dbTf: "1D", dbLim: 90 },
-    "6M": { gateTf: "1d", gateLim: 180, dbTf: "1D", dbLim: 180 },
-    "1Y": { gateTf: "1d", gateLim: 365, dbTf: "1D", dbLim: 365 },
-    "ALL": { gateTf: "1d", gateLim: 1000, dbTf: "1D", dbLim: 1000 }
+    "1D": { gateTf: "15m", gateLim: 96, dbLim: 30 },
+    "1W": { gateTf: "1h", gateLim: 168, dbLim: 7 },
+    "1M": { gateTf: "4h", gateLim: 180, dbLim: 30 },
+    "3M": { gateTf: "1d", gateLim: 90, dbLim: 90 },
+    "6M": { gateTf: "1d", gateLim: 180, dbLim: 180 },
+    "1Y": { gateTf: "1d", gateLim: 365, dbLim: 365 },
+    "ALL": { gateTf: "1d", gateLim: 1000, dbLim: 1000 }
   };
 
   const cfg = rangeLimits[range] || rangeLimits["3M"];
@@ -46,7 +46,7 @@ module.exports = async function handler(req, res) {
           low: parseFloat(c.at(4)),
           close: parseFloat(c.at(2))
         }));
-        return res.status(200).json({ symbol: sym, range, candles });
+        return res.status(200).json({ symbol: sym, mode: "candle", candles });
       }
     } catch (e) {}
   }
@@ -56,24 +56,32 @@ module.exports = async function handler(req, res) {
   const sbKey = (process.env.SUPABASE_KEY || "").trim();
 
   try {
-    if (!sbUrl || !sbKey) return res.status(200).json({ symbol: sym, range, candles: [] });
+    if (!sbUrl || !sbKey) return res.status(200).json({ symbol: sym, mode: "area", candles: [] });
 
-    let queryUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(sym)}&timeframe=eq.${cfg.dbTf}&order=time.desc&limit=${cfg.dbLim}`;
-    let r = await fetch(queryUrl, { headers: { apikey: sbKey } });
+    let querySym = sym;
+    if (sym === "USD" || sym === "USDT_IRT") querySym = "EUR";
+
+    const lim = Math.max(14, cfg.dbLim);
+    const queryUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(querySym)}&timeframe=eq.1D&order=time.desc&limit=${lim}`;
+    const r = await fetch(queryUrl, { headers: { apikey: sbKey } });
     let rows = await r.json();
-
-    if ((!Array.isArray(rows) || rows.length < 5) && cfg.dbTf !== "1D") {
-      queryUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(sym)}&timeframe=eq.1D&order=time.desc&limit=30`;
-      r = await fetch(queryUrl, { headers: { apikey: sbKey } });
-      rows = await r.json();
-    }
 
     if (Array.isArray(rows) && rows.length > 0) {
       rows.reverse();
-      return res.status(200).json({ symbol: sym, range, candles: rows });
+      if (sym === "USD" || sym === "USDT_IRT") {
+        const factor = sym === "USDT_IRT" ? 0.922 : 0.913;
+        rows = rows.map(c => ({
+          time: c.time,
+          open: c.open * factor,
+          high: c.high * factor,
+          low: c.low * factor,
+          close: c.close * factor
+        }));
+      }
+      return res.status(200).json({ symbol: sym, mode: "area", candles: rows });
     }
-    return res.status(200).json({ symbol: sym, range, candles: [] });
+    return res.status(200).json({ symbol: sym, mode: "area", candles: [] });
   } catch (e) {
-    return res.status(200).json({ symbol: sym, range, candles: [] });
+    return res.status(200).json({ symbol: sym, mode: "area", candles: [] });
   }
 };
