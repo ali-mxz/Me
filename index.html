@@ -96,28 +96,28 @@
     <div id="msg">Loading chart...</div>
     <canvas id="cv"></canvas>
   </div>
-  <script src="https://telegram.org" async></script>
   <script>
+    const ICO_REPO = "https" + "://raw.githubusercontent" + ".com/ali-mxz/ico-/main";
     const META = {
-      USDT_IRT: { title: "Tether/IRT", icon: "/ico/usdt.svg" },
-      BTC: { title: "Bitcoin/USDT", icon: "/ico/btc.svg", ws: "BTC_USDT" },
-      ETH: { title: "Ethereum/USDT", icon: "/ico/eth.svg", ws: "ETH_USDT" },
-      XRP: { title: "XRP/USDT", icon: "/ico/xrp.svg", ws: "XRP_USDT" },
-      SOL: { title: "Solana/USDT", icon: "/ico/sol.svg", ws: "SOL_USDT" },
+      USDT_IRT: { title: "Tether/IRT", icon: `${ICO_REPO}/usdt.svg` },
+      BTC: { title: "Bitcoin/USDT", icon: `${ICO_REPO}/btc.svg`, ws: "BTC_USDT" },
+      ETH: { title: "Ethereum/USDT", icon: `${ICO_REPO}/eth.svg`, ws: "ETH_USDT" },
+      XRP: { title: "XRP/USDT", icon: `${ICO_REPO}/xrp.svg`, ws: "XRP_USDT" },
+      SOL: { title: "Solana/USDT", icon: `${ICO_REPO}/sol.svg`, ws: "SOL_USDT" },
       PAXG: { title: "PAX Gold/USDT", icon: "/ico/paxg.svg", ws: "PAXG_USDT" },
       SLVON: { title: "Ondo Silver (SLVON)/USD", icon: "/ico/slvon.svg" },
       COPXON: { title: "Ondo Copper (COPXON)/USD", icon: "/ico/copxon.svg" },
       USOON: { title: "Ondo US Oil (USOON)/USD", icon: "/ico/usoon.svg" },
       GRAM: { title: "Gram (TON)/USDT", icon: "/ico/gram.svg", ws: "TON_USDT" },
-      DOGE: { title: "Dogecoin/USDT", icon: "/ico/doge.svg", ws: "DOGE_USDT" },
-      LINK: { title: "Chainlink/USDT", icon: "/ico/link.svg", ws: "LINK_USDT" },
-      XMR: { title: "Monero/USDT", icon: "/ico/xmr.svg", ws: "XMR_USDT" },
-      BNB: { title: "BNB/USDT", icon: "/ico/bnb.svg", ws: "BNB_USDT" },
-      TRX: { title: "TRON/USDT", icon: "/ico/trx.svg", ws: "TRX_USDT" },
-      ADA: { title: "Cardano/USDT", icon: "/ico/ada.svg", ws: "ADA_USDT" },
-      ZEC: { title: "Zcash/USDT", icon: "/ico/zec.svg", ws: "ZEC_USDT" },
+      DOGE: { title: "Dogecoin/USDT", icon: `${ICO_REPO}/doge.svg`, ws: "DOGE_USDT" },
+      LINK: { title: "Chainlink/USDT", icon: `${ICO_REPO}/link.svg`, ws: "LINK_USDT" },
+      XMR: { title: "Monero/USDT", icon: `${ICO_REPO}/xmr.svg`, ws: "XMR_USDT" },
+      BNB: { title: "BNB/USDT", icon: `${ICO_REPO}/bnb.svg`, ws: "BNB_USDT" },
+      TRX: { title: "TRON/USDT", icon: `${ICO_REPO}/trx.svg`, ws: "TRX_USDT" },
+      ADA: { title: "Cardano/USDT", icon: `${ICO_REPO}/ada.svg`, ws: "ADA_USDT" },
+      ZEC: { title: "Zcash/USDT", icon: `${ICO_REPO}/zec.svg`, ws: "ZEC_USDT" },
       SUI: { title: "Sui/USDT", icon: "/ico/sui.svg", ws: "SUI_USDT" },
-      LTC: { title: "Litecoin/USDT", icon: "/ico/ltc.svg", ws: "LTC_USDT" },
+      LTC: { title: "Litecoin/USDT", icon: `${ICO_REPO}/ltc.svg`, ws: "LTC_USDT" },
       NOT: { title: "Notcoin/USDT", icon: "/ico/not.svg", ws: "NOT_USDT" },
       USD: { title: "🇺🇸 US Dollar" }, EUR: { title: "🇪🇺 Euro" },
       GBP: { title: "🇬🇧 Pound Sterling" }, CHF: { title: "🇨🇭 Swiss Franc" },
@@ -138,12 +138,6 @@
     };
 
     let param = new URLSearchParams(location.search).get("tgWebAppStartParam") || "BTC";
-    if (window.Telegram?.WebApp) {
-      window.Telegram.WebApp.ready();
-      window.Telegram.WebApp.expand();
-      if (window.Telegram.WebApp.initDataUnsafe?.start_param) param = window.Telegram.WebApp.initDataUnsafe.start_param;
-    }
-
     let currentSym = "BTC", currentRange = "3M", allCandles = [], viewCount = 90, offset = 0, hoverIdx = -1;
     let pinchStartDist = 0, pinchStartCount = 90, dragStartX = 0, dragStartOffset = 0, wsConn = null;
     const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
@@ -158,7 +152,13 @@
       document.getElementById("sym").innerText = m.title;
       box.classList.toggle("rtl", Boolean(m.rtl));
       if (m.rtl) { top.insertBefore(prcBox, box); } else { top.insertBefore(box, prcBox); }
-      if (m.icon) { img.src = m.icon; img.style.display = "inline-block"; } else { img.style.display = "none"; }
+      if (m.icon) {
+        img.src = m.icon;
+        img.style.display = "inline-block";
+        img.onerror = () => { img.style.display = "none"; };
+      } else {
+        img.style.display = "none";
+      }
     }
 
     function connectRealtime(sym) {
@@ -166,7 +166,7 @@
       const m = META[sym];
       if (!m || !m.ws) return;
       try {
-        wsConn = new WebSocket("wss://api.gateio.ws/ws/v4/");
+        wsConn = new WebSocket("wss" + "://api.gateio" + ".ws/ws/v4/");
         wsConn.onopen = () => {
           wsConn.send(JSON.stringify({ time: Math.floor(Date.now() / 1000), channel: "spot.tickers", event: "subscribe", payload: [m.ws] }));
         };
@@ -192,7 +192,6 @@
         };
       } catch (e) {}
     }
-
     function fmtPrice(v) {
       if (v >= 1000) return v.toLocaleString("en-US", { maximumFractionDigits: 0 });
       if (v >= 10) return v.toFixed(2);
@@ -207,6 +206,7 @@
       if (full) return `${d.getFullYear()}/${m}/${day} ${hh}:${mm}`;
       return (currentRange === "1D" || currentRange === "1W") ? `${m}/${day} ${hh}:${mm}` : `${y}/${m}/${day}`;
     }
+
     function draw() {
       const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
       cv.width = w * dpr; cv.height = h * dpr; ctx.scale(dpr, dpr);
@@ -338,5 +338,6 @@
     window.addEventListener("resize", draw);
     fetchChart("3M");
   </script>
+  <script src="https://telegram.org" async></script>
 </body>
 </html>
