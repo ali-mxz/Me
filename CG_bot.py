@@ -123,22 +123,35 @@ def build_post(tgju, fx_rates, prev_closes):
         "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"
     ]
 
+    candidates = []
     eur_toman = parse_num(tgju.get("price_eur", {}).get("p")) / 10.0
     gbp_toman = parse_num(tgju.get("price_gbp", {}).get("p")) / 10.0
     eur_fx = float(fx_rates.get("EUR", 0))
     gbp_fx = float(fx_rates.get("GBP", 0))
 
-    implied_usds = []
     if eur_toman > 10000 and eur_fx > 0:
-        implied_usds.append(eur_toman * eur_fx)
+        candidates.append(eur_toman * eur_fx)
     if gbp_toman > 10000 and gbp_fx > 0:
-        implied_usds.append(gbp_toman * gbp_fx)
+        candidates.append(gbp_toman * gbp_fx)
 
-    if implied_usds:
-        usd_toman = sum(implied_usds) / len(implied_usds)
+    aed_dt = parse_num(tgju.get("price_aed_dt", {}).get("p")) / 10.0
+    if aed_dt > 1000:
+        candidates.append(aed_dt * 3.6725)
+
+    harat_usd = parse_num(tgju.get("price_dollar_harat", {}).get("p")) / 10.0
+    if harat_usd > 10000:
+        candidates.append(harat_usd)
+
+    tehran_usd = parse_num((tgju.get("price_dollar_dt") or tgju.get("price_dollar_rl") or {}).get("p")) / 10.0
+    if tehran_usd > 10000:
+        candidates.append(tehran_usd)
+
+    if candidates:
+        candidates.sort()
+        mid = len(candidates) // 2
+        usd_toman = candidates[mid] if len(candidates) % 2 == 1 else (candidates[mid - 1] + candidates[mid]) / 2.0
     else:
-        usd_obj = tgju.get("price_dollar_dt") or tgju.get("price_dollar_rl") or {}
-        usd_toman = parse_num(usd_obj.get("p")) / 10.0
+        usd_toman = 0.0
 
     saved_prices = {}
     for flag, code, sym, key1, key2, div_factor, fx_code, item_type, db_sym in ITEMS:
