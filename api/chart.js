@@ -71,9 +71,9 @@ module.exports = async function handler(req, res) {
   }
 
   const rangeLimits = {
-    "1D": { gateTf: "15m", gateLim: 97, dbLim: 14 },
-    "1W": { gateTf: "1h", gateLim: 169, dbLim: 21 },
-    "1M": { gateTf: "4h", gateLim: 180, dbLim: 30 },
+    "1D": { gateTf: "15m", gateLim: 97, dbLim: 45 },
+    "1W": { gateTf: "1h", gateLim: 169, dbLim: 60 },
+    "1M": { gateTf: "4h", gateLim: 180, dbLim: 75 },
     "3M": { gateTf: "1d", gateLim: 90, dbLim: 90 },
     "6M": { gateTf: "1d", gateLim: 180, dbLim: 180 },
     "1Y": { gateTf: "1d", gateLim: 365, dbLim: 365 },
@@ -105,7 +105,7 @@ module.exports = async function handler(req, res) {
   const sbKey = (process.env.SUPABASE_KEY || "").trim();
 
   try {
-    if (!sbUrl || !sbKey) return res.status(200).json({ symbol: sym, mode: "area", candles: [] });
+    if (!sbUrl || !sbKey) return res.status(200).json({ symbol: sym, mode: "candle", candles: [] });
 
     let querySym = sym;
     let factor = 1.0;
@@ -122,19 +122,18 @@ module.exports = async function handler(req, res) {
 
     if (Array.isArray(rows) && rows.length > 0) {
       rows.reverse();
-      if (factor !== 1.0) {
-        rows = rows.map(c => ({
-          time: c.time,
-          open: c.open * factor,
-          high: c.high * factor,
-          low: c.low * factor,
-          close: c.close * factor
-        }));
-      }
-      return res.status(200).json({ symbol: sym, mode: "area", candles: rows });
+      const candles = rows.map((c, idx) => {
+        const prevClose = idx > 0 ? rows[idx - 1].close : c.open;
+        const o = (c.open !== c.close ? c.open : prevClose) * factor;
+        const cl = c.close * factor;
+        const hi = Math.max(o, cl, c.high * factor);
+        const lo = Math.min(o, cl, c.low * factor);
+        return { time: c.time, open: o, high: hi, low: lo, close: cl };
+      });
+      return res.status(200).json({ symbol: sym, mode: "candle", candles });
     }
-    return res.status(200).json({ symbol: sym, mode: "area", candles: [] });
+    return res.status(200).json({ symbol: sym, mode: "candle", candles: [] });
   } catch (e) {
-    return res.status(200).json({ symbol: sym, mode: "area", candles: [] });
+    return res.status(200).json({ symbol: sym, mode: "candle", candles: [] });
   }
 };
