@@ -29,14 +29,42 @@ module.exports = async function handler(req, res) {
 
   if (range === "ALL" && ccSymMap[sym]) {
     try {
-      const ccUrl = `https://cryptocompare.com{ccSymMap[sym]}&tsym=USD&limit=2000&aggregate=3`;
-      const cr = await fetch(ccUrl);
-      const cd = await cr.json();
-      const rawList = cd?.Data?.Data || [];
-      const candles = rawList
-        .filter(c => c.close > 0)
-        .map(c => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }));
-      if (candles.length > 0) {
+      const fSym = ccSymMap[sym];
+      const baseUrl = `https://cryptocompare.com{fSym}&tsym=USD&limit=2000`;
+      const r1 = await fetch(baseUrl);
+      const d1 = await r1.json();
+      let list1 = (d1?.Data?.Data || []).filter(c => c.close > 0);
+
+      if (list1.length >= 1990) {
+        const firstTs = list1.at(0).time - 86400;
+        const r2 = await fetch(`${baseUrl}&toTs=${firstTs}`);
+        const d2 = await r2.json();
+        const list2 = (d2?.Data?.Data || []).filter(c => c.close > 0);
+
+        if (list2.length >= 1990) {
+          const olderTs = list2.at(0).time - 86400;
+          const r3 = await fetch(`${baseUrl}&toTs=${olderTs}`);
+          const d3 = await r3.json();
+          const list3 = (d3?.Data?.Data || []).filter(c => c.close > 0);
+          list1 = [...list3, ...list2, ...list1];
+        } else {
+          list1 = [...list2, ...list1];
+        }
+      }
+
+      if (list1.length > 0) {
+        const step = list1.length > 1500 ? Math.ceil(list1.length / 1000) : 1;
+        const candles = [];
+        for (let i = 0; i < list1.length; i += step) {
+          const slice = list1.slice(i, i + step);
+          candles.push({
+            time: slice.at(0).time,
+            open: slice.at(0).open,
+            high: Math.max(...slice.map(x => x.high)),
+            low: Math.min(...slice.map(x => x.low)),
+            close: slice.at(-1).close
+          });
+        }
         return res.status(200).json({ symbol: sym, mode: "candle", candles });
       }
     } catch (e) {}
