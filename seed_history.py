@@ -1,128 +1,126 @@
+import os
 import json
 import time
 import urllib.request
-from db_helper import upsert_candles
 
-def fetch_json(host, path):
-    url = "https" + "://" + host + path
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-            "Accept": "application/json"
-        }
-    )
-    with urllib.request.urlopen(req, timeout=25) as r:
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "").strip()
+
+if SUPABASE_URL.endswith("/rest/v1"):
+    SUPABASE_URL = SUPABASE_URL[:-8]
+
+CRYPTO_LIST = [
+    ("BTC", "BTC"), ("ETH", "ETH"), ("XRP", "XRP"), ("SOL", "SOL"),
+    ("PAXG", "PAXG"), ("GRAM", "TON"), ("DOGE", "DOGE"), ("LINK", "LINK"),
+    ("XMR", "XMR"), ("BNB", "BNB"), ("TRX", "TRX"), ("ADA", "ADA"),
+    ("ZEC", "ZEC"), ("SUI", "SUI"), ("LTC", "LTC"), ("NOT", "NOT")
+]
+
+TGJU_LIST = [
+    ("EUR", "price_eur", 10.0),
+    ("GBP", "price_gbp", 10.0),
+    ("CHF", "price_chf", 10.0),
+    ("TRY", "price_try", 10.0),
+    ("JPY", "price_jpy", 1000.0),
+    ("THB", "price_thb", 10.0),
+    ("RUB", "price_rub", 10.0),
+    ("CNY", "price_cny", 10.0),
+    ("AED", "price_aed_dt", 10.0),
+    ("SGD", "price_sgd", 10.0),
+    ("CAD", "price_cad", 10.0),
+    ("AUD", "price_aud", 10.0),
+    ("NZD", "price_nzd", 10.0),
+    ("KWD", "price_kwd", 10.0),
+    ("MYR", "price_myr", 10.0),
+    ("DKK", "price_dkk", 10.0),
+    ("SEK", "price_sek", 10.0),
+    ("NOK", "price_nok", 10.0),
+    ("Emami", "sekee", 10.0),
+    ("Bahar", "sekeb", 10.0),
+    ("Half", "nim", 10.0),
+    ("Qtr", "rob", 10.0),
+    ("Mithqal", "mesghal", 10.0),
+    ("Gold18", "geram18", 10.0),
+]
+
+def get_json(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read().decode("utf-8"))
 
-def seed_gateio():
-    pairs = [
-        ("BTC", "BTC_USDT"), ("ETH", "ETH_USDT"), ("XRP", "XRP_USDT"),
-        ("SOL", "SOL_USDT"), ("PAXG", "PAXG_USDT"), ("GRAM", "TON_USDT"),
-        ("DOGE", "DOGE_USDT"), ("LINK", "LINK_USDT"), ("XMR", "XMR_USDT"),
-        ("BNB", "BNB_USDT"), ("TRX", "TRX_USDT"), ("ADA", "ADA_USDT"),
-        ("ZEC", "ZEC_USDT"), ("SUI", "SUI_USDT"), ("LTC", "LTC_USDT"),
-        ("NOT", "NOT_USDT")
-    ]
-    all_rows = []
-    host = "api.gateio" + ".ws"
-    for sym, pair in pairs:
-        for tf, gate_tf, lim in [("1D", "1d", 1000), ("1H", "1h", 720)]:
-            try:
-                path = f"/api/v4/spot/candlesticks?currency_pair={pair}&interval={gate_tf}&limit={lim}"
-                data = fetch_json(host, path)
-                if isinstance(data, list):
-                    for c in data:
-                        ts = int(c.pop(0))
-                        _vol = c.pop(0)
-                        cl = float(c.pop(0))
-                        hi = float(c.pop(0))
-                        lo = float(c.pop(0))
-                        op = float(c.pop(0))
-                        all_rows.append({
-                            "symbol": sym, "timeframe": tf, "time": ts,
-                            "open": op, "high": hi, "low": lo, "close": cl
-                        })
-                print(f"Gateio {sym} {tf}: OK ({len(data)} rows)")
-                time.sleep(0.15)
-            except Exception as e:
-                print(f"Gateio {sym} {tf} Err: {e}")
-    res = upsert_candles(all_rows)
-    print(f"Gateio Upsert Result: {res} | Total rows: {len(all_rows)}")
-
-def seed_nobitex_irt():
-    markets = [("USD", "USDTIRT"), ("PAXG_IRT", "PAXGIRT")]
-    now_ts = int(time.time())
-    all_rows = []
-    host = "apiv2.nobitex" + ".ir"
-    for sym, mkt in markets:
-        for tf, res, days in [("1D", "D", 1000), ("1H", "60", 45)]:
-            try:
-                frm = now_ts - (days * 86400)
-                path = f"/market/udf/history?symbol={mkt}&resolution={res}&from={frm}&to={now_ts}"
-                d = fetch_json(host, path)
-                if d.get("s") == "ok" and d.get("t"):
-                    t_list, o_list, h_list, l_list, c_list = d["t"], d["o"], d["h"], d["l"], d["c"]
-                    while t_list:
-                        all_rows.append({
-                            "symbol": sym,
-                            "timeframe": tf,
-                            "time": int(t_list.pop(0)),
-                            "open": float(o_list.pop(0)) / 10.0,
-                            "high": float(h_list.pop(0)) / 10.0,
-                            "low": float(l_list.pop(0)) / 10.0,
-                            "close": float(c_list.pop(0)) / 10.0
-                        })
-                print(f"Nobitex {sym} {tf}: OK")
-            except Exception as e:
-                print(f"Nobitex {sym} {tf} Err: {e}")
-    res = upsert_candles(all_rows)
-    print(f"Nobitex Upsert Result: {res} | Total rows: {len(all_rows)}")
-
-def seed_tgju_daily():
-    tgju_map = [
-        ("Emami", "sekee"), ("Bahar", "sekeb"), ("Half", "nim"),
-        ("Qtr", "rob"), ("Mithqal", "mesghal"), ("Gold18", "geram18"),
-        ("EUR", "price_eur"), ("GBP", "price_gbp"), ("AED", "price_aed"),
-        ("TRY", "price_try"), ("CHF", "price_chf"), ("CAD", "price_cad"),
-        ("AUD", "price_aud"), ("NZD", "price_nzd"), ("SGD", "price_sgd"),
-        ("KWD", "price_kwd"), ("MYR", "price_myr"), ("PKR", "price_pkr"),
-        ("DKK", "price_dkk"), ("SEK", "price_sek"), ("NOK", "price_nok"),
-        ("RUB", "price_rub"), ("CNY", "price_cny"), ("JPY", "price_jpy")
-    ]
-    all_rows = []
-    host = "api.tgju" + ".org"
-    for sym, slug in tgju_map:
-        div = 100.0 if sym == "JPY" else 1.0
+def upsert_rows(rows):
+    if not rows or not SUPABASE_URL or not SUPABASE_KEY:
+        return
+    url = f"{SUPABASE_URL}/rest/v1/candles?on_conflict=symbol,timeframe,time"
+    for i in range(0, len(rows), 500):
+        chunk = rows[i:i+500]
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(chunk).encode("utf-8"),
+            headers={
+                "apikey": SUPABASE_KEY,
+                "Content-Type": "application/json",
+                "Prefer": "resolution=merge-duplicates,return=minimal"
+            },
+            method="POST"
+        )
         try:
-            path = f"/v1/market/indicator/summary-table-data/{slug}?length=1000"
-            d = fetch_json(host, path)
-            rows = d.get("data", [])
-            for r in rows:
-                if len(r) >= 7:
-                    o = float(str(r.pop(0)).replace(",", "")) / (10.0 * div)
-                    l = float(str(r.pop(0)).replace(",", "")) / (10.0 * div)
-                    h = float(str(r.pop(0)).replace(",", "")) / (10.0 * div)
-                    c = float(str(r.pop(0)).replace(",", "")) / (10.0 * div)
-                    _chg = r.pop(0)
-                    _pct = r.pop(0)
-                    date_str = str(r.pop(0)).split(" ").pop(0)
-                    ts = int(time.mktime(time.strptime(date_str, "%Y/%m/%d")))
-                    if c > 0:
-                        all_rows.append({
-                            "symbol": sym, "timeframe": "1D", "time": ts,
-                            "open": o or c, "high": h or c, "low": l or c, "close": c
-                        })
-            print(f"TGJU {sym}: {len(rows)} days")
-            time.sleep(0.25)
+            with urllib.request.urlopen(req, timeout=25) as r:
+                r.read()
         except Exception as e:
-            print(f"TGJU {sym} Err: {e}")
-    res = upsert_candles(all_rows)
-    print(f"TGJU Upsert Result: {res} | Total rows: {len(all_rows)}")
+            print(f"DB Err: {e}")
 
 if __name__ == "__main__":
-    print("Starting historical backfill...")
-    seed_gateio()
-    seed_nobitex_irt()
-    seed_tgju_daily()
-    print("Done!")
+    for db_sym, cc_sym in CRYPTO_LIST:
+        try:
+            url = f"https://cryptocompare.com{cc_sym}&tsym=USD&limit=2000&aggregate=1"
+            d = get_json(url)
+            raw = d.get("Data", {}).get("Data", [])
+            rows = []
+            for c in raw:
+                if float(c.get("close", 0)) > 0:
+                    rows.append({
+                        "symbol": db_sym,
+                        "timeframe": "1D",
+                        "time": int(c["time"]),
+                        "open": float(c["open"]),
+                        "high": float(c["high"]),
+                        "low": float(c["low"]),
+                        "close": float(c["close"])
+                    })
+            upsert_rows(rows)
+            print(f"{db_sym}: {len(rows)} rows")
+            time.sleep(0.4)
+        except Exception as e:
+            print(f"{db_sym} err: {e}")
+
+    for db_sym, slug, div_f in TGJU_LIST:
+        try:
+            url = f"https://tgju.org{slug}?lang=fa&order_dir=asc&length=5000"
+            d = get_json(url)
+            rows = []
+            for item in d.get("data", []):
+                try:
+                    o = float(str(item[0]).replace(",", "")) / div_f
+                    l = float(str(item[1]).replace(",", "")) / div_f
+                    h = float(str(item[2]).replace(",", "")) / div_f
+                    c = float(str(item[3]).replace(",", "")) / div_f
+                    dt_str = str(item[6]).strip()
+                    ts = int(time.mktime(time.strptime(dt_str[:10], "%Y-%m-%d")))
+                    if c > 0:
+                        rows.append({
+                            "symbol": db_sym,
+                            "timeframe": "1D",
+                            "time": ts,
+                            "open": o,
+                            "high": h,
+                            "low": l,
+                            "close": c
+                        })
+                except Exception:
+                    continue
+            upsert_rows(rows)
+            print(f"{db_sym}: {len(rows)} rows")
+            time.sleep(0.4)
+        except Exception as e:
+            print(f"{db_sym} err: {e}")
