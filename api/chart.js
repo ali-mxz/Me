@@ -35,14 +35,14 @@ module.exports = async function handler(req, res) {
       const d1 = await r1.json();
       let list1 = (d1?.Data?.Data || []).filter(c => c.close > 0);
 
-      if (list1.length >= 1990) {
-        const firstTs = list1.at(0).time - 86400;
+      if (list1.length >= 1900) {
+        const firstTs = list1[0].time - 86400;
         const r2 = await fetch(`${baseUrl}&toTs=${firstTs}`);
         const d2 = await r2.json();
         const list2 = (d2?.Data?.Data || []).filter(c => c.close > 0);
 
-        if (list2.length >= 1990) {
-          const olderTs = list2.at(0).time - 86400;
+        if (list2.length >= 1900) {
+          const olderTs = list2[0].time - 86400;
           const r3 = await fetch(`${baseUrl}&toTs=${olderTs}`);
           const d3 = await r3.json();
           const list3 = (d3?.Data?.Data || []).filter(c => c.close > 0);
@@ -52,17 +52,40 @@ module.exports = async function handler(req, res) {
         }
       }
 
+      if (gateMap[sym]) {
+        try {
+          const gUrl = `https://gateio.ws{gateMap[sym]}&interval=1d&limit=1000`;
+          const gr = await fetch(gUrl);
+          const grows = await gr.json();
+          if (Array.isArray(grows) && grows.length > 0) {
+            const lastHistTs = list1.length > 0 ? list1[list1.length - 1].time : 0;
+            for (const c of grows) {
+              const t = Number(c[0]);
+              if (t > lastHistTs) {
+                list1.push({
+                  time: t,
+                  open: parseFloat(c[5]),
+                  high: parseFloat(c[3]),
+                  low: parseFloat(c[4]),
+                  close: parseFloat(c[2])
+                });
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
       if (list1.length > 0) {
         const step = list1.length > 1500 ? Math.ceil(list1.length / 1000) : 1;
         const candles = [];
         for (let i = 0; i < list1.length; i += step) {
           const slice = list1.slice(i, i + step);
           candles.push({
-            time: slice.at(0).time,
-            open: slice.at(0).open,
+            time: slice[0].time,
+            open: slice[0].open,
             high: Math.max(...slice.map(x => x.high)),
             low: Math.min(...slice.map(x => x.low)),
-            close: slice.at(-1).close
+            close: slice[slice.length - 1].close
           });
         }
         return res.status(200).json({ symbol: sym, mode: "candle", candles });
@@ -89,11 +112,11 @@ module.exports = async function handler(req, res) {
       const rows = await gr.json();
       if (Array.isArray(rows) && rows.length > 0) {
         const candles = rows.map(c => ({
-          time: Number(c.at(0)),
-          open: parseFloat(c.at(5)),
-          high: parseFloat(c.at(3)),
-          low: parseFloat(c.at(4)),
-          close: parseFloat(c.at(2))
+          time: Number(c[0]),
+          open: parseFloat(c[5]),
+          high: parseFloat(c[3]),
+          low: parseFloat(c[4]),
+          close: parseFloat(c[2])
         }));
         return res.status(200).json({ symbol: sym, mode: "candle", candles });
       }
