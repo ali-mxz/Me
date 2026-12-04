@@ -1,4 +1,4 @@
-<!DOCTYPE html><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -110,15 +110,15 @@
   <script>
     const ICO_REPO = "https" + "://raw.githubusercontent" + ".com/ali-mxz/ico-/main";
     const META = {
-      USDT_IRT: { title: "Tether/IRT", icon: `${ICO_REPO}/usdt.svg`, color: "#26a17b", shade: "#ffffff" },
+      USDT_IRT: { title: "Tether/IRT", icon: `${ICO_REPO}/usdt.svg`, color: "#26a17b", shade: "#ffffff", rim: 0.45 },
       BTC: { title: "Bitcoin/USDT", icon: `${ICO_REPO}/btc.svg`, ws: "BTC_USDT", color: "#f7931a", shade: "#ffffff" },
       ETH: { title: "Ethereum/USDT", icon: `${ICO_REPO}/eth.svg`, ws: "ETH_USDT", color: "#7886d8", shade: "#c7d2fe" },
       XRP: { title: "XRP/USDT", icon: `${ICO_REPO}/xrp.svg`, ws: "XRP_USDT", color: "#ffffff", shade: "#94a3b8" },
       SOL: { title: "Solana/USDT", icon: `${ICO_REPO}/sol.svg`, ws: "SOL_USDT", color: "#14f195", shade: "#9945ff", grad: ["#9945ff", "#14f195", "#00c2ff"] },
       PAXG: { title: "PAX Gold/USDT", icon: "/ico/paxg.svg", ws: "PAXG_USDT", color: "#ffd700", shade: "#d97706" },
-      SLVON: { title: "Ondo Silver (SLVON)/USD", icon: "/ico/slvon.svg", color: "#e2e8f0", shade: "#64748b" },
-      COPXON: { title: "Ondo Copper (COPXON)/USD", icon: "/ico/copxon.svg", color: "#b87333", shade: "#78350f" },
-      USOON: { title: "Ondo US Oil (USOON)/USD", icon: "/ico/usoon.svg", color: "#94a3b8", shade: "#334155" },
+      SLVON: { title: "Ondo Silver (SLVON)/USD", icon: "/ico/slvon.svg", color: "#e2e8f0", shade: "#64748b", rim: 0.5 },
+      COPXON: { title: "Ondo Copper (COPXON)/USD", icon: "/ico/copxon.svg", color: "#b87333", shade: "#78350f", rim: 0.35 },
+      USOON: { title: "Ondo US Oil (USOON)/USD", icon: "/ico/usoon.svg", color: "#94a3b8", shade: "#334155", rim: 0.35 },
       GRAM: { title: "Gram (TON)/USDT", icon: "/ico/gram.svg", ws: "TON_USDT", color: "#29a9ea", shade: "#ffffff" },
       DOGE: { title: "Dogecoin/USDT", icon: `${ICO_REPO}/doge.svg`, ws: "DOGE_USDT", color: "#c2a633", shade: "#fef08a" },
       LINK: { title: "Chainlink/USDT", icon: `${ICO_REPO}/link.svg`, ws: "LINK_USDT", color: "#2b6cb0", shade: "#93c5fd" },
@@ -130,34 +130,33 @@
       SUI: { title: "Sui/USDT", icon: "/ico/sui.svg", ws: "SUI_USDT", color: "#38bdf8", shade: "#bae6fd" },
       LTC: { title: "Litecoin/USDT", icon: `${ICO_REPO}/ltc.svg`, ws: "LTC_USDT", color: "#9ca3af", shade: "#e5e7eb" },
       NOT: { title: "Notcoin/USDT", icon: "/ico/not.svg", ws: "NOT_USDT", color: "#e2e8f0", shade: "#94a3b8" },
-      USD: { title: "🇺🇸 US Dollar", color: "#16a34a", shade: "#3b82f6" },
-      EUR: { title: "🇪🇺 Euro", color: "#1d4ed8", shade: "#ffcc00" },
-      GBP: { title: "🇬🇧 Pound Sterling", color: "#1e3a8a", shade: "#c8102e" },
-      CHF: { title: "🇨🇭 Swiss Franc", color: "#da291c", shade: "#ffffff" },
-      TRY: { title: "🇹🇷 Turkish Lira", color: "#e30a17", shade: "#ffffff" },
-      JPY: { title: "🇯🇵 Japanese Yen", color: "#ffffff", shade: "#bc002d", strongShade: true },
-      THB: { title: "🇹🇭 Thai Baht", color: "#3b82f6", shade: "#a51931" },
-      RUB: { title: "🇷🇺 Russian Ruble", color: "#1d4ed8", shade: "#d52b1e" },
-      CNY: { title: "🇨🇳 Renminbi (Yuan)", color: "#ee1c25", shade: "#ffff00" },
-      AED: { title: "🇦🇪 Emirati Dirham", color: "#00732f", shade: "#ff0000" },
-      SGD: { title: "🇸🇬 Singapore Dollar", color: "#ef3340", shade: "#ffffff" },
-      CAD: { title: "🇨🇦 Canadian Dollar", color: "#d80621", shade: "#ffffff" },
-      AUD: { title: "🇦🇺 Australian Dollar", color: "#1d4ed8", shade: "#ff0000" },
-      NZD: { title: "🇳🇿 New Zealand Dollar", color: "#0284c7", shade: "#cc142b" },
-      KWD: { title: "🇰🇼 Kuwaiti Dinar", color: "#007a3d", shade: "#ce1126" },
-      MYR: { title: "🇲🇾 Malaysian Ringgit", color: "#ffcc00", shade: "#1d4ed8" },
-      DKK: { title: "🇩🇰 Danish Krone", color: "#c8102e", shade: "#ffffff" },
-      SEK: { title: "🇸🇪 Swedish Krona", color: "#006aa7", shade: "#fecc02" },
-      NOK: { title: "🇳🇴 Norwegian Krone", color: "#ba0c2f", shade: "#1d4ed8" },
-      IQD: { title: "🇮🇶 Iraqi Dinar", color: "#15803d", shade: "#ce1126" },
-      Emami: { title: "سکه امامی", rtl: true, icon: "/ico/emami.webp", color: "#ffd700", shade: "#d97706" },
-      Bahar: { title: "سکه بهار آزادی", rtl: true, icon: "/ico/bahar.webp", color: "#ffd700", shade: "#d97706" },
-      Half: { title: "نیم سکه", rtl: true, icon: "/ico/half.webp", color: "#ffd700", shade: "#d97706" },
-      Qtr: { title: "ربع سکه", rtl: true, icon: "/ico/qtr.webp", color: "#ffd700", shade: "#d97706" },
-      Mithqal: { title: "یک مثقال طلای آب‌شده", rtl: true, icon: "/ico/mithqal.webp", color: "#ffd700", shade: "#d97706" },
-      Gold18: { title: "یک گرم طلای ۱۸ عیار", rtl: true, icon: "/ico/gold18.webp", color: "#ffd700", shade: "#d97706" }
+      USD: { title: "🇺🇸 US Dollar", color: "#16a34a", shade: "#3b82f6", rim: 0.5 },
+      EUR: { title: "🇪🇺 Euro", color: "#1d4ed8", shade: "#ffcc00", rim: 0.35 },
+      GBP: { title: "🇬🇧 Pound Sterling", color: "#1e3a8a", shade: "#c8102e", rim: 0.7 },
+      CHF: { title: "🇨🇭 Swiss Franc", color: "#da291c", shade: "#ffffff", rim: 0.75 },
+      TRY: { title: "🇹🇷 Turkish Lira", color: "#e30a17", shade: "#ffffff", rim: 0.75 },
+      JPY: { title: "🇯🇵 Japanese Yen", color: "#ffffff", shade: "#bc002d", strongShade: true, rim: 0.3 },
+      THB: { title: "🇹🇭 Thai Baht", color: "#2d2a4a", shade: "#a51931", rim: 0.7 },
+      RUB: { title: "🇷🇺 Russian Ruble", color: "#0039a6", shade: "#d52b1e", rim: 0.7 },
+      CNY: { title: "🇨🇳 Renminbi (Yuan)", color: "#ee1c25", shade: "#ffff00", rim: 0.35 },
+      AED: { title: "🇦🇪 Emirati Dirham", color: "#00732f", shade: "#ff0000", rim: 0.75 },
+      SGD: { title: "🇸🇬 Singapore Dollar", color: "#ef3340", shade: "#ffffff", rim: 0.75 },
+      CAD: { title: "🇨🇦 Canadian Dollar", color: "#d80621", shade: "#ffffff", rim: 0.75 },
+      AUD: { title: "🇦🇺 Australian Dollar", color: "#00008b", shade: "#ff0000", rim: 0.65 },
+      NZD: { title: "🇳🇿 New Zealand Dollar", color: "#00247d", shade: "#cc142b", rim: 0.65 },
+      KWD: { title: "🇰🇼 Kuwaiti Dinar", color: "#007a3d", shade: "#e2e8f0", rim: 0.75 },
+      MYR: { title: "🇲🇾 Malaysian Ringgit", color: "#ffcc00", shade: "#010066", rim: 0.5 },
+      DKK: { title: "🇩🇰 Danish Krone", color: "#c8102e", shade: "#ffffff", rim: 0.8 },
+      SEK: { title: "🇸🇪 Swedish Krona", color: "#006aa7", shade: "#fecc02", rim: 0.45 },
+      NOK: { title: "🇳🇴 Norwegian Krone", color: "#ba0c2f", shade: "#00205b", rim: 0.8 },
+      IQD: { title: "🇮🇶 Iraqi Dinar", color: "#15803d", shade: "#f59e0b", rim: 0.75 },
+      Emami: { title: "سکه امامی", rtl: true, icon: "/ico/emami.webp", color: "#ffd700", shade: "#d97706", rim: 0.45 },
+      Bahar: { title: "سکه بهار آزادی", rtl: true, icon: "/ico/bahar.webp", color: "#ffd700", shade: "#d97706", rim: 0.45 },
+      Half: { title: "نیم سکه", rtl: true, icon: "/ico/half.webp", color: "#ffd700", shade: "#d97706", rim: 0.45 },
+      Qtr: { title: "ربع سکه", rtl: true, icon: "/ico/qtr.webp", color: "#ffd700", shade: "#d97706", rim: 0.45 },
+      Mithqal: { title: "یک مثقال طلای آب‌شده", rtl: true, icon: "/ico/mithqal.webp", color: "#ffd700", shade: "#d97706", rim: 0.45 },
+      Gold18: { title: "یک گرم طلای ۱۸ عیار", rtl: true, icon: "/ico/gold18.webp", color: "#ffd700", shade: "#d97706", rim: 0.45 }
     };
-
     let param = new URLSearchParams(location.search).get("tgWebAppStartParam") || "BTC";
     let currentSym = "BTC", currentRange = "1D", chartMode = "candle", allCandles = [], viewCount = 90, offset = 0, hoverIdx = -1;
     let pinchStartDist = 0, pinchStartCount = 90, dragStartX = 0, dragStartOffset = 0, wsConn = null, pulsePhase = 0;
@@ -218,6 +217,7 @@
         };
       } catch (e) {}
     }
+
     function fmtPrice(v) {
       if (v >= 1000) return v.toLocaleString("en-US", { maximumFractionDigits: 0 });
       if (v >= 10) return v.toFixed(2);
@@ -238,16 +238,15 @@
       document.getElementById("dt-lbl").innerText = fmtDate(c.time, true);
     }
 
-    function drawSmoothLine(pts) {
+    function drawSmoothLine(pts, yOffset = 0) {
       if (pts.length < 2) return;
-      ctx.moveTo(pts.at(0).x, pts.at(0).y);
+      ctx.moveTo(pts.at(0).x, pts.at(0).y + yOffset);
       for (let i = 0; i < pts.length - 1; i++) {
         const p0 = pts.at(i), p1 = pts.at(i + 1);
         const mx = (p0.x + p1.x) / 2;
-        ctx.bezierCurveTo(mx, p0.y, mx, p1.y, p1.x, p1.y);
+        ctx.bezierCurveTo(mx, p0.y + yOffset, mx, p1.y + yOffset, p1.x, p1.y + yOffset);
       }
     }
-
     function draw() {
       const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
       cv.width = w * dpr; cv.height = h * dpr; ctx.scale(dpr, dpr);
@@ -299,29 +298,29 @@
       if (chartMode === "area") {
         const pts = visible.map((c, i) => ({ x: i * step + step / 2, y: padT + ((max - c.close) / range) * ch }));
         const vGrad = ctx.createLinearGradient(0, padT, 0, padT + ch);
-        const topAlpha = metaObj.strongShade ? 0.58 : 0.36;
+        const topAlpha = metaObj.strongShade ? 0.62 : 0.42;
         vGrad.addColorStop(0, hexToRgba(shadeColor, topAlpha));
-        vGrad.addColorStop(0.65, hexToRgba(shadeColor, topAlpha * 0.3));
+        vGrad.addColorStop(0.68, hexToRgba(shadeColor, topAlpha * 0.35));
+        vGrad.addColorStop(0.92, "rgba(255, 255, 255, 0.09)");
         vGrad.addColorStop(1, "rgba(11, 14, 20, 0.0)");
 
         ctx.beginPath();
-        drawSmoothLine(pts);
+        drawSmoothLine(pts, 2);
         ctx.lineTo(pts.at(-1).x, padT + ch);
         ctx.lineTo(pts.at(0).x, padT + ch);
         ctx.closePath();
         ctx.fillStyle = vGrad;
         ctx.fill();
 
-        const sideGlow = ctx.createLinearGradient(0, 0, cw, 0);
-        sideGlow.addColorStop(0, "rgba(255, 255, 255, 0.14)");
-        sideGlow.addColorStop(0.18, "rgba(255, 255, 255, 0.0)");
-        sideGlow.addColorStop(0.82, "rgba(255, 255, 255, 0.0)");
-        sideGlow.addColorStop(1, "rgba(255, 255, 255, 0.14)");
-        ctx.fillStyle = sideGlow;
-        ctx.fill();
+        const rimAlpha = metaObj.rim || 0.4;
+        ctx.beginPath();
+        drawSmoothLine(pts, 2.2);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${rimAlpha})`;
+        ctx.lineWidth = rimAlpha >= 0.65 ? 1.5 : 1.0;
+        ctx.stroke();
 
         ctx.beginPath();
-        drawSmoothLine(pts);
+        drawSmoothLine(pts, 0);
         if (metaObj.grad) {
           const lineGrad = ctx.createLinearGradient(0, 0, cw, 0);
           lineGrad.addColorStop(0, metaObj.grad.at(0));
