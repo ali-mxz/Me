@@ -14,6 +14,19 @@ module.exports = async function handler(req, res) {
   if (sym === "USDIRR") sym = "USD";
   if (sym === "GOLD") sym = "Emami";
 
+  const nowSec = Math.floor(Date.now() / 1000);
+  const durations = {
+    "1D": 86400,
+    "1W": 604800,
+    "1M": 2592000,
+    "3M": 7776000,
+    "6M": 15552000,
+    "1Y": 31536000,
+    "ALL": 0
+  };
+  const dur = durations[range] !== undefined ? durations[range] : 86400;
+  const minTime = dur > 0 ? nowSec - dur : 0;
+
   const gateMap = {
     BTC: "BTC_USDT", ETH: "ETH_USDT", XRP: "XRP_USDT", SOL: "SOL_USDT",
     PAXG: "PAXG_USDT", DOGE: "DOGE_USDT", LINK: "LINK_USDT", BNB: "BNB_USDT",
@@ -27,10 +40,13 @@ module.exports = async function handler(req, res) {
     TRX: "TRX", ADA: "ADA", ZEC: "ZEC", SUI: "SUI", LTC: "LTC", NOT: "NOT"
   };
 
+  const ccHost = "https" + "://min-api.cryptocompare" + ".com/data/v2/histoday";
+  const gateHost = "https" + "://api.gateio" + ".ws/api/v4/spot/candlesticks";
+
   if (range === "ALL" && ccSymMap[sym]) {
     try {
       const fSym = ccSymMap[sym];
-      const baseUrl = `https://cryptocompare.com{fSym}&tsym=USD&limit=2000`;
+      const baseUrl = `${ccHost}?fsym=${fSym}&tsym=USD&limit=2000`;
       const r1 = await fetch(baseUrl);
       const d1 = await r1.json();
       let list1 = (d1?.Data?.Data || []).filter(c => c.close > 0);
@@ -54,21 +70,14 @@ module.exports = async function handler(req, res) {
 
       if (gateMap[sym]) {
         try {
-          const gUrl = `https://gateio.ws{gateMap[sym]}&interval=1d&limit=1000`;
-          const gr = await fetch(gUrl);
+          const gr = await fetch(`${gateHost}?currency_pair=${gateMap[sym]}&interval=1d&limit=1000`);
           const grows = await gr.json();
           if (Array.isArray(grows) && grows.length > 0) {
             const lastHistTs = list1.length > 0 ? list1[list1.length - 1].time : 0;
             for (const c of grows) {
               const t = Number(c[0]);
               if (t > lastHistTs) {
-                list1.push({
-                  time: t,
-                  open: parseFloat(c[5]),
-                  high: parseFloat(c[3]),
-                  low: parseFloat(c[4]),
-                  close: parseFloat(c[2])
-                });
+                list1.push({ time: t, open: parseFloat(c[5]), high: parseFloat(c[3]), low: parseFloat(c[4]), close: parseFloat(c[2]) });
               }
             }
           }
@@ -93,31 +102,33 @@ module.exports = async function handler(req, res) {
     } catch (e) {}
   }
 
-  const rangeLimits = {
-    "1D": { gateTf: "15m", gateLim: 97, dbLim: 45 },
-    "1W": { gateTf: "1h", gateLim: 169, dbLim: 60 },
-    "1M": { gateTf: "4h", gateLim: 180, dbLim: 75 },
-    "3M": { gateTf: "1d", gateLim: 90, dbLim: 90 },
-    "6M": { gateTf: "1d", gateLim: 180, dbLim: 180 },
-    "1Y": { gateTf: "1d", gateLim: 365, dbLim: 365 },
-    "ALL": { gateTf: "1d", gateLim: 1000, dbLim: 5000 }
+  const gateCfg = {
+    "1D": { tf: "15m", lim: 100 },
+    "1W": { tf: "1h", lim: 175 },
+    "1M": { tf: "4h", lim: 185 },
+    "3M": { tf: "1d", lim: 95 },
+    "6M": { tf: "1d", lim: 185 },
+    "1Y": { tf: "1d", lim: 370 },
+    "ALL": { tf: "1d", lim: 1000 }
   };
-
-  const cfg = rangeLimits[range] || rangeLimits["1D"];
 
   if (gateMap[sym]) {
     try {
-      const gUrl = `https://gateio.ws{gateMap[sym]}&interval=${cfg.gateTf}&limit=${cfg.gateLim}`;
-      const gr = await fetch(gUrl);
+      const cfg = gateCfg[range] || gateCfg["1D"];
+      const gr = await fetch(`${gateHost}?currency_pair=${gateMap[sym]}&interval=${cfg.tf}&limit=${cfg.lim}`);
       const rows = await gr.json();
       if (Array.isArray(rows) && rows.length > 0) {
-        const candles = rows.map(c => ({
+        let candles = rows.map(c => ({
           time: Number(c[0]),
           open: parseFloat(c[5]),
           high: parseFloat(c[3]),
           low: parseFloat(c[4]),
           close: parseFloat(c[2])
         }));
+        if (minTime > 0) {
+          const filtered = candles.filter(c => c.time >= minTime);
+          if (filtered.length >= 2) candles = filtered;
+        }
         return res.status(200).json({ symbol: sym, mode: "candle", candles });
       }
     } catch (e) {}
@@ -130,6 +141,9 @@ module.exports = async function handler(req, res) {
   try {
     if (!sbUrl || !sbKey) return res.status(200).json({ symbol: sym, mode: "candle", candles: [] });
 
+    const dbTf = range === "1D" ? "15m" : (range === "1W" ? "1H" : "1D");
+    const dbLim = range === "1D" ? 100 : (range === "1W" ? 175 : (range === "ALL" ? 5000 : 400));
+
     let querySym = sym;
     let factor = 1.0;
     if (sym === "USD" || sym === "USDT_IRT" || sym === "IQD") {
@@ -139,12 +153,19 @@ module.exports = async function handler(req, res) {
       else if (sym === "IQD") factor = 0.913 / 1310.0;
     }
 
-    const queryUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(querySym)}&timeframe=eq.1D&order=time.desc&limit=${cfg.dbLim}`;
-    const r = await fetch(queryUrl, { headers: { apikey: sbKey } });
+    let timeFilter = minTime > 0 ? `&time=gte.${minTime}` : "";
+    let queryUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(querySym)}&timeframe=eq.${dbTf}${timeFilter}&order=time.asc&limit=${dbLim}`;
+    let r = await fetch(queryUrl, { headers: { apikey: sbKey } });
     let rows = await r.json();
 
+    if ((!Array.isArray(rows) || rows.length < 4) && dbTf !== "1D") {
+      const fallbackUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(querySym)}&timeframe=eq.1D&order=time.desc&limit=14`;
+      const fr = await fetch(fallbackUrl, { headers: { apikey: sbKey } });
+      rows = await fr.json();
+      if (Array.isArray(rows)) rows.reverse();
+    }
+
     if (Array.isArray(rows) && rows.length > 0) {
-      rows.reverse();
       const candles = rows.map((c, idx) => {
         const prevClose = idx > 0 ? rows[idx - 1].close : c.open;
         const o = (c.open !== c.close ? c.open : prevClose) * factor;
