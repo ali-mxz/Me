@@ -81,9 +81,11 @@ module.exports = async function handler(req, res) {
 
     let querySym = sym;
     let factor = 1.0;
-    if (sym === "USD" || sym === "USDT_IRT") {
+    if (sym === "USD" || sym === "USDT_IRT" || sym === "IQD") {
       querySym = "EUR";
-      factor = sym === "USDT_IRT" ? 0.922 : 0.913;
+      if (sym === "USDT_IRT") factor = 0.922;
+      else if (sym === "USD") factor = 0.913;
+      else if (sym === "IQD") factor = 0.913 / 1310.0;
     }
 
     const queryUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(querySym)}&timeframe=eq.1D&order=time.desc&limit=${cfg.dbLim}`;
