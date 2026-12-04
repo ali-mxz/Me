@@ -29,7 +29,7 @@ module.exports = async function handler(req, res) {
 
   if (range === "ALL" && ccSymMap[sym]) {
     try {
-      const ccUrl = `https://cryptocompare.com{ccSymMap[sym]}&tsym=USD&allData=true`;
+      const ccUrl = `https://cryptocompare.com{ccSymMap[sym]}&tsym=USD&limit=2000&aggregate=3`;
       const cr = await fetch(ccUrl);
       const cd = await cr.json();
       const rawList = cd?.Data?.Data || [];
