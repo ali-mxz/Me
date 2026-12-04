@@ -238,13 +238,11 @@
       document.getElementById("dt-lbl").innerText = fmtDate(c.time, true);
     }
 
-    function drawSmoothLine(pts, yOffset = 0) {
+    function traceWave(pts, yOffset = 0) {
       if (pts.length < 2) return;
       ctx.moveTo(pts.at(0).x, pts.at(0).y + yOffset);
-      for (let i = 0; i < pts.length - 1; i++) {
-        const p0 = pts.at(i), p1 = pts.at(i + 1);
-        const mx = (p0.x + p1.x) / 2;
-        ctx.bezierCurveTo(mx, p0.y + yOffset, mx, p1.y + yOffset, p1.x, p1.y + yOffset);
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo(pts.at(i).x, pts.at(i).y + yOffset);
       }
     }
     function draw() {
@@ -297,30 +295,35 @@
 
       if (chartMode === "area") {
         const pts = visible.map((c, i) => ({ x: i * step + step / 2, y: padT + ((max - c.close) / range) * ch }));
-        const vGrad = ctx.createLinearGradient(0, padT, 0, padT + ch);
-        const topAlpha = metaObj.strongShade ? 0.62 : 0.42;
-        vGrad.addColorStop(0, hexToRgba(shadeColor, topAlpha));
-        vGrad.addColorStop(0.68, hexToRgba(shadeColor, topAlpha * 0.35));
-        vGrad.addColorStop(0.92, "rgba(255, 255, 255, 0.09)");
-        vGrad.addColorStop(1, "rgba(11, 14, 20, 0.0)");
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
 
+        const bandDepth = 18;
         ctx.beginPath();
-        drawSmoothLine(pts, 2);
-        ctx.lineTo(pts.at(-1).x, padT + ch);
-        ctx.lineTo(pts.at(0).x, padT + ch);
+        traceWave(pts, 2);
+        for (let i = pts.length - 1; i >= 0; i--) {
+          ctx.lineTo(pts.at(i).x, Math.min(padT + ch, pts.at(i).y + bandDepth));
+        }
         ctx.closePath();
-        ctx.fillStyle = vGrad;
+        const topAlpha = metaObj.strongShade ? 0.55 : 0.38;
+        ctx.fillStyle = hexToRgba(shadeColor, topAlpha);
         ctx.fill();
 
-        const rimAlpha = metaObj.rim || 0.4;
         ctx.beginPath();
-        drawSmoothLine(pts, 2.2);
+        traceWave(pts, bandDepth);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+
+        const rimAlpha = metaObj.rim || 0.45;
+        ctx.beginPath();
+        traceWave(pts, 2.0);
         ctx.strokeStyle = `rgba(255, 255, 255, ${rimAlpha})`;
-        ctx.lineWidth = rimAlpha >= 0.65 ? 1.5 : 1.0;
+        ctx.lineWidth = rimAlpha >= 0.65 ? 1.4 : 0.9;
         ctx.stroke();
 
         ctx.beginPath();
-        drawSmoothLine(pts, 0);
+        traceWave(pts, 0);
         if (metaObj.grad) {
           const lineGrad = ctx.createLinearGradient(0, 0, cw, 0);
           lineGrad.addColorStop(0, metaObj.grad.at(0));
@@ -330,9 +333,9 @@
         } else {
           ctx.strokeStyle = brandColor;
         }
-        ctx.shadowColor = hexToRgba(brandColor, 0.45);
-        ctx.shadowBlur = 6;
-        ctx.lineWidth = 2.3;
+        ctx.shadowColor = hexToRgba(brandColor, 0.5);
+        ctx.shadowBlur = 5;
+        ctx.lineWidth = 2.2;
         ctx.stroke();
         ctx.shadowBlur = 0;
         ctx.lineWidth = 1;
