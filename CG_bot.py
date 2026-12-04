@@ -163,7 +163,7 @@ def build_post(tgju, fx_rates, prev_closes):
         if dt == "low" and dp > 0:
             dp = -dp
 
-        if dp == 0 and toman_val > 0 and db_sym in prev_closes and prev_closes[db_sym] > 0:
+                if abs(dp) < 0.01 and toman_val > 0 and db_sym in prev_closes and prev_closes[db_sym] > 0:
             dp = ((toman_val - prev_closes[db_sym]) / prev_closes[db_sym]) * 100.0
 
         usd_val = 0.0
