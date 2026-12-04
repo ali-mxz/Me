@@ -54,7 +54,6 @@ def fetch_json(url, headers=None):
     req = urllib.request.Request(url, headers=hdrs)
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.loads(r.read().decode("utf-8"))
-
 def get_tgju_data():
     try:
         d = fetch_json("https://call5.tgju" + ".org/ajax.json")
@@ -75,21 +74,25 @@ def get_last_nonzero_closes():
         return closes
     base = SUPABASE_URL[:-8] if SUPABASE_URL.endswith("/rest/v1") else SUPABASE_URL
     try:
-        url = f"{base}/rest/v1/candles?timeframe=eq.1D&order=time.desc&limit=250&select=symbol,open,close"
+        url = f"{base}/rest/v1/candles?timeframe=eq.1D&order=time.desc&limit=500&select=symbol,open,close"
         rows = fetch_json(url, {"apikey": SUPABASE_KEY})
         latest = {}
         for r in rows:
             s = r.get("symbol")
             c = float(r.get("close") or 0)
+            o = float(r.get("open") or 0)
             if not s or c <= 0:
                 continue
             if s not in latest:
                 latest[s] = c
+                if o > 0 and abs(c - o) > 0.0001:
+                    closes[s] = o
             elif s not in closes and abs(c - latest[s]) > 0.0001:
                 closes[s] = c
     except Exception:
         pass
     return closes
+
 def parse_num(s):
     if not s:
         return 0.0
@@ -112,7 +115,6 @@ def fmt_usd_val(val):
 def pad_left(label):
     w = sum(0.5 if c in "I1().l" else (1.05 if c in "WMGO" else 0.85) for c in label)
     return "\u2006" * max(1, round((6.8 - w) * 2))
-
 def build_post(tgju, fx_rates, prev_closes):
     now = datetime.now(timezone(timedelta(hours=3, minutes=30)))
     j_str = to_arabic(jdatetime.datetime.fromgregorian(datetime=now).strftime("%Y/%m/%d"))
@@ -163,7 +165,7 @@ def build_post(tgju, fx_rates, prev_closes):
         if dt == "low" and dp > 0:
             dp = -dp
 
-                if abs(dp) < 0.01 and toman_val > 0 and db_sym in prev_closes and prev_closes[db_sym] > 0:
+        if abs(dp) < 0.01 and toman_val > 0 and db_sym in prev_closes and prev_closes[db_sym] > 0:
             dp = ((toman_val - prev_closes[db_sym]) / prev_closes[db_sym]) * 100.0
 
         usd_val = 0.0
