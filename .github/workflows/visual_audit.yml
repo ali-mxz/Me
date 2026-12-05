@@ -19,7 +19,7 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
-          MINIAPP_URL: "https://vercel.app"
+          MINIAPP_URL: "https://lizhart.vercel.app"
         run: |
           python -c '
           import os, urllib.request
