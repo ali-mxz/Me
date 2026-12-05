@@ -1,5 +1,6 @@
 import os
 import json
+import time
 import urllib.request
 from datetime import datetime, timezone, timedelta
 import jdatetime
@@ -43,29 +44,46 @@ def to_subscript(s):
 
 def fetch_json(host, path):
     scheme = "https" + "://"
+    sep = "&" if "?" in path else "?"
+    full_url = f"{scheme}{host}{path}{sep}_t={int(time.time())}"
     req = urllib.request.Request(
-        scheme + host + path,
-        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+        full_url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+            "Cache-Control": "no-cache"
+        }
     )
     with urllib.request.urlopen(req, timeout=15) as r:
         return json.loads(r.read().decode("utf-8"))
 
 def get_usdt_irt():
-    try:
-        d = fetch_json("api.nobitex" + ".ir", "/market/stats?srcCurrency=usdt&dstCurrency=rls")
-        p = float(d["stats"]["usdt-rls"]["latest"]) / 10.0
-        if p > 10000:
-            return p
-    except Exception:
-        pass
+    rates = []
     try:
         d = fetch_json("api.wallex" + ".ir", "/v1/markets")
         p = float(d["result"]["symbols"]["USDTTMN"]["stats"]["lastPrice"])
         if p > 10000:
-            return p
+            rates.append(p)
     except Exception:
         pass
-    return 0.0
+    try:
+        d = fetch_json("call5.tgju" + ".org", "/ajax.json")
+        raw = str(d.get("current", {}).get("price_tether_irl", {}).get("p", "")).replace(",", "")
+        if raw and float(raw) > 100000:
+            rates.append(float(raw) / 10.0)
+    except Exception:
+        pass
+    try:
+        d = fetch_json("api.nobitex" + ".ir", "/market/stats?srcCurrency=usdt&dstCurrency=rls")
+        p = float(d["stats"]["usdt-rls"]["latest"]) / 10.0
+        if p > 10000:
+            rates.append(p)
+    except Exception:
+        pass
+    if not rates:
+        return 0.0
+    rates.sort()
+    mid = len(rates) // 2
+    return rates[mid] if len(rates) % 2 == 1 else (rates[mid - 1] + rates[mid]) / 2.0
 
 def get_cryptos():
     prices = {}
