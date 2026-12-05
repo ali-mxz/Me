@@ -1,4 +1,4 @@
-import os
+import osimport os
 import json
 import time
 import urllib.request
@@ -48,10 +48,12 @@ def to_subscript(s):
     return s.translate(str.maketrans("0123456789+-", "₀₁₂₃₄₅₆₇₈₉₊₋"))
 
 def fetch_json(url, headers=None):
-    hdrs = {"User-Agent": "Mozilla/5.0", "Accept": "application/json"}
+    sep = "&" if "?" in url else "?"
+    full_url = f"{url}{sep}_t={int(time.time())}"
+    hdrs = {"User-Agent": "Mozilla/5.0", "Accept": "application/json", "Cache-Control": "no-cache"}
     if headers:
         hdrs.update(headers)
-    req = urllib.request.Request(url, headers=hdrs)
+    req = urllib.request.Request(full_url, headers=hdrs)
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.loads(r.read().decode("utf-8"))
 def get_tgju_data():
@@ -68,30 +70,23 @@ def get_fx_rates():
     except Exception:
         return {}
 
-def get_last_nonzero_closes():
-    closes = {}
-    if not SUPABASE_URL or not SUPABASE_KEY:
-        return closes
+def get_symbol_prev_close(sym, current_val):
+    if not SUPABASE_URL or not SUPABASE_KEY or current_val <= 0:
+        return 0.0
     base = SUPABASE_URL[:-8] if SUPABASE_URL.endswith("/rest/v1") else SUPABASE_URL
+    q_sym = "EUR" if sym in ("USD", "IQD") else sym
     try:
-        url = f"{base}/rest/v1/candles?timeframe=eq.1D&order=time.desc&limit=500&select=symbol,open,close"
+        url = f"{base}/rest/v1/candles?symbol=eq.{q_sym}&timeframe=eq.1D&order=time.desc&limit=15&select=open,close"
         rows = fetch_json(url, {"apikey": SUPABASE_KEY})
-        latest = {}
+        ref_cur = float(rows[0]["close"]) if rows else 0.0
         for r in rows:
-            s = r.get("symbol")
-            c = float(r.get("close") or 0)
-            o = float(r.get("open") or 0)
-            if not s or c <= 0:
-                continue
-            if s not in latest:
-                latest[s] = c
-                if o > 0 and abs(c - o) > 0.0001:
-                    closes[s] = o
-            elif s not in closes and abs(c - latest[s]) > 0.0001:
-                closes[s] = c
+            for field in ("open", "close"):
+                v = float(r.get(field) or 0)
+                if v > 0 and ref_cur > 0 and abs(v - ref_cur) / ref_cur >= 0.001:
+                    return current_val * (v / ref_cur)
     except Exception:
         pass
-    return closes
+    return 0.0
 
 def parse_num(s):
     if not s:
@@ -115,7 +110,7 @@ def fmt_usd_val(val):
 def pad_left(label):
     w = sum(0.5 if c in "I1().l" else (1.05 if c in "WMGO" else 0.85) for c in label)
     return "\u2006" * max(1, round((6.8 - w) * 2))
-def build_post(tgju, fx_rates, prev_closes):
+def build_post(tgju, fx_rates):
     now = datetime.now(timezone(timedelta(hours=3, minutes=30)))
     j_str = to_arabic(jdatetime.datetime.fromgregorian(datetime=now).strftime("%Y/%m/%d"))
     lines = [
@@ -139,6 +134,10 @@ def build_post(tgju, fx_rates, prev_closes):
     else:
         usd_obj = tgju.get("price_dollar_dt") or tgju.get("price_dollar_rl") or {}
         usd_toman = parse_num(usd_obj.get("p")) / 10.0
+
+    ons_dp = parse_num(tgju.get("ons", {}).get("dp"))
+    if str(tgju.get("ons", {}).get("dt", "")).lower() == "low" and ons_dp > 0:
+        ons_dp = -ons_dp
 
     saved_prices = {}
     for flag, code, sym, key1, key2, div_factor, fx_code, item_type, db_sym in ITEMS:
@@ -165,8 +164,13 @@ def build_post(tgju, fx_rates, prev_closes):
         if dt == "low" and dp > 0:
             dp = -dp
 
-        if dp == 0 and toman_val > 0 and db_sym in prev_closes and prev_closes[db_sym] > 0:
-            dp = ((toman_val - prev_closes[db_sym]) / prev_closes[db_sym]) * 100.0
+        if abs(dp) < 0.05 and item_type == "gold" and abs(ons_dp) >= 0.05:
+            dp = ons_dp
+
+        if abs(dp) < 0.05 and toman_val > 0:
+            prev_c = get_symbol_prev_close(db_sym, toman_val)
+            if prev_c > 0:
+                dp = ((toman_val - prev_c) / prev_c) * 100.0
 
         usd_val = 0.0
         if item_type == "fx":
@@ -189,9 +193,9 @@ def build_post(tgju, fx_rates, prev_closes):
             rate_num = fmt_usd_val(usd_val)
             rate_part = f"$<code>{rate_num}</code>" if rate_num != "—" else "—"
 
-        if dp >= 0.01:
+        if dp >= 0.05:
             dot, pct = "🟢", to_subscript(f"+{dp:.1f}")
-        elif dp <= -0.01:
+        elif dp <= -0.05:
             dot, pct = "🔴", to_subscript(f"{dp:.1f}")
         else:
             dot, pct = "⚪️", to_subscript("0.0")
@@ -228,8 +232,7 @@ if __name__ == "__main__":
         time.sleep(150)
         tgju_data = get_tgju_data()
         fx_data = get_fx_rates()
-        prev_closes = get_last_nonzero_closes()
-        post_text, saved_prices = build_post(tgju_data, fx_data, prev_closes)
+        post_text, saved_prices = build_post(tgju_data, fx_data)
         record_live_prices(saved_prices)
         tg_call("sendMessage", {
             "chat_id": CHANNEL_ID,
