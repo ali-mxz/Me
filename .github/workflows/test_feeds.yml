@@ -1,0 +1,20 @@
+name: Test Live Feeds (30 Min)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  verify-feeds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run 30-minute feed probe
+        run: python test_feeds.py
