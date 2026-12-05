@@ -1,4 +1,4 @@
-import osimport os
+import os
 import json
 import time
 import urllib.request
