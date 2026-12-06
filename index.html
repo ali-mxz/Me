@@ -25,7 +25,7 @@
       align-items: center;
       gap: 8px;
     }
-    #title-box { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+    #title-box { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: #ffffff; }
     #title-box.rtl { direction: rtl; font-family: Tahoma, -apple-system, sans-serif; }
     #coin-icon { width: 22px; height: 22px; object-fit: contain; display: none; }
     #prc-box { display: flex; align-items: center; gap: 6px; }
@@ -35,10 +35,10 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 12px;
+      padding: 6px 8px;
       background: #0f131a;
       border-bottom: 1px solid #1a1f2b;
-      gap: 4px;
+      gap: 3px;
     }
     .tf-btn {
       flex: 1;
@@ -47,7 +47,7 @@
       border: 1px solid #252a37;
       padding: 5px 0;
       border-radius: 5px;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 600;
       text-align: center;
       cursor: pointer;
@@ -91,6 +91,8 @@
     </div>
   </div>
   <div id="tf-bar">
+    <button class="tf-btn" data-tf="1H">1H</button>
+    <button class="tf-btn" data-tf="5H">5H</button>
     <button class="tf-btn active" data-tf="1D">1D</button>
     <button class="tf-btn" data-tf="1W">1W</button>
     <button class="tf-btn" data-tf="1M">1M</button>
@@ -110,72 +112,70 @@
   <script>
     const ICO_REPO = "https" + "://raw.githubusercontent" + ".com/ali-mxz/ico-/main";
     const META = {
-      USDT_IRT: { title: "Tether/IRT", icon: `${ICO_REPO}/usdt.svg`, color: "#26a17b", shade: "#ffffff" },
-      BTC: { title: "Bitcoin/USDT", icon: `${ICO_REPO}/btc.svg`, ws: "BTC_USDT", color: "#f7931a", shade: "#ffffff" },
-      ETH: { title: "Ethereum/USDT", icon: `${ICO_REPO}/eth.svg`, ws: "ETH_USDT", color: "#7886d8", shade: "#c7d2fe" },
-      XRP: { title: "XRP/USDT", icon: `${ICO_REPO}/xrp.svg`, ws: "XRP_USDT", color: "#ffffff", shade: "#94a3b8" },
-      SOL: { title: "Solana/USDT", icon: `${ICO_REPO}/sol.svg`, ws: "SOL_USDT", color: "#14f195", shade: "#9945ff", grad: ["#9945ff", "#14f195", "#00c2ff"] },
-      PAXG: { title: "PAX Gold/USDT", icon: "/ico/paxg.svg", ws: "PAXG_USDT", color: "#ffd700", shade: "#d97706" },
-      SLVON: { title: "Ondo Silver (SLVON)/USD", icon: "/ico/slvon.svg", color: "#e2e8f0", shade: "#64748b" },
-      COPXON: { title: "Ondo Copper (COPXON)/USD", icon: "/ico/copxon.svg", color: "#b87333", shade: "#78350f" },
-      USOON: { title: "Ondo US Oil (USOON)/USD", icon: "/ico/usoon.svg", color: "#94a3b8", shade: "#334155" },
-      GRAM: { title: "Gram (TON)/USDT", icon: "/ico/gram.svg", ws: "TON_USDT", color: "#29a9ea", shade: "#ffffff" },
-      DOGE: { title: "Dogecoin/USDT", icon: `${ICO_REPO}/doge.svg`, ws: "DOGE_USDT", color: "#c2a633", shade: "#fef08a" },
-      LINK: { title: "Chainlink/USDT", icon: `${ICO_REPO}/link.svg`, ws: "LINK_USDT", color: "#2b6cb0", shade: "#93c5fd" },
-      XMR: { title: "Monero/USDT", icon: `${ICO_REPO}/xmr.svg`, ws: "XMR_USDT", color: "#ff6600", shade: "#94a3b8" },
-      BNB: { title: "BNB/USDT", icon: `${ICO_REPO}/bnb.svg`, ws: "BNB_USDT", color: "#f0b90b", shade: "#fef08a" },
-      TRX: { title: "TRON/USDT", icon: `${ICO_REPO}/trx.svg`, ws: "TRX_USDT", color: "#ef0027", shade: "#fca5a5" },
-      ADA: { title: "Cardano/USDT", icon: `${ICO_REPO}/ada.svg`, ws: "ADA_USDT", color: "#2563eb", shade: "#93c5fd" },
-      ZEC: { title: "Zcash/USDT", icon: `${ICO_REPO}/zec.svg`, ws: "ZEC_USDT", color: "#ecb244", shade: "#fef08a" },
-      SUI: { title: "Sui/USDT", icon: "/ico/sui.svg", ws: "SUI_USDT", color: "#38bdf8", shade: "#bae6fd" },
-      LTC: { title: "Litecoin/USDT", icon: `${ICO_REPO}/ltc.svg`, ws: "LTC_USDT", color: "#9ca3af", shade: "#e5e7eb" },
-      NOT: { title: "Notcoin/USDT", icon: "/ico/not.svg", ws: "NOT_USDT", color: "#e2e8f0", shade: "#94a3b8" },
-      USD: { title: "🇺🇸 US Dollar", color: "#16a34a", shade: "#3b82f6" },
-      EUR: { title: "🇪🇺 Euro", color: "#1d4ed8", shade: "#ffcc00" },
-      GBP: { title: "🇬🇧 Pound Sterling", color: "#1e3a8a", shade: "#c8102e" },
-      CHF: { title: "🇨🇭 Swiss Franc", color: "#da291c", shade: "#ffffff" },
-      TRY: { title: "🇹🇷 Turkish Lira", color: "#e30a17", shade: "#ffffff" },
-      JPY: { title: "🇯🇵 Japanese Yen", color: "#ffffff", shade: "#bc002d" },
-      THB: { title: "🇹🇭 Thai Baht", color: "#2d2a4a", shade: "#a51931" },
-      RUB: { title: "🇷🇺 Russian Ruble", color: "#0039a6", shade: "#d52b1e" },
-      CNY: { title: "🇨🇳 Renminbi (Yuan)", color: "#ee1c25", shade: "#ffff00" },
-      AED: { title: "🇦🇪 Emirati Dirham", color: "#00732f", shade: "#ff0000" },
-      SGD: { title: "🇸🇬 Singapore Dollar", color: "#ef3340", shade: "#ffffff" },
-      CAD: { title: "🇨🇦 Canadian Dollar", color: "#d80621", shade: "#ffffff" },
-      AUD: { title: "🇦🇺 Australian Dollar", color: "#00008b", shade: "#ff0000" },
-      NZD: { title: "🇳🇿 New Zealand Dollar", color: "#00247d", shade: "#cc142b" },
-      KWD: { title: "🇰🇼 Kuwaiti Dinar", color: "#007a3d", shade: "#e2e8f0" },
-      MYR: { title: "🇲🇾 Malaysian Ringgit", color: "#ffcc00", shade: "#010066" },
-      DKK: { title: "🇩🇰 Danish Krone", color: "#c8102e", shade: "#ffffff" },
-      SEK: { title: "🇸🇪 Swedish Krona", color: "#006aa7", shade: "#fecc02" },
-      NOK: { title: "🇳🇴 Norwegian Krone", color: "#ba0c2f", shade: "#00205b" },
-      IQD: { title: "🇮🇶 Iraqi Dinar", color: "#15803d", shade: "#f59e0b" },
-      Emami: { title: "سکه امامی", rtl: true, icon: "/ico/emami.webp", color: "#ffd700", shade: "#d97706" },
-      Bahar: { title: "سکه بهار آزادی", rtl: true, icon: "/ico/bahar.webp", color: "#ffd700", shade: "#d97706" },
-      Half: { title: "نیم سکه", rtl: true, icon: "/ico/half.webp", color: "#ffd700", shade: "#d97706" },
-      Qtr: { title: "ربع سکه", rtl: true, icon: "/ico/qtr.webp", color: "#ffd700", shade: "#d97706" },
-      Mithqal: { title: "یک مثقال طلای آب‌شده", rtl: true, icon: "/ico/mithqal.webp", color: "#ffd700", shade: "#d97706" },
-      Gold18: { title: "یک گرم طلای ۱۸ عیار", rtl: true, icon: "/ico/gold18.webp", color: "#ffd700", shade: "#d97706" }
+      USDT_IRT: { title: "Tether/IRT", icon: `${ICO_REPO}/usdt.svg`, color: "#26a17b", titleColor: "#26a17b" },
+      BTC: { title: "Bitcoin/USDT", icon: `${ICO_REPO}/btc.svg`, ws: "BTC_USDT", color: "#f7931a", titleColor: "#f7931a" },
+      ETH: { title: "Ethereum/USDT", icon: `${ICO_REPO}/eth.svg`, ws: "ETH_USDT", color: "#7886d8", titleColor: "#7886d8" },
+      XRP: { title: "XRP/USDT", icon: `${ICO_REPO}/xrp.svg`, ws: "XRP_USDT", color: "#ffffff", titleColor: "#ffffff" },
+      SOL: { title: "Solana/USDT", icon: `${ICO_REPO}/sol.svg`, ws: "SOL_USDT", color: "#14f195", titleColor: "#14f195" },
+      PAXG: { title: "PAX Gold/USDT", icon: "/ico/paxg.svg", ws: "PAXG_USDT", color: "#ffd700", titleColor: "#ffd700" },
+      SLVON: { title: "Ondo Silver (SLVON)/USD", icon: "/ico/slvon.svg", color: "#e2e8f0", titleColor: "#e2e8f0" },
+      COPXON: { title: "Ondo Copper (COPXON)/USD", icon: "/ico/copxon.svg", color: "#b87333", titleColor: "#b87333" },
+      USOON: { title: "Ondo US Oil (USOON)/USD", icon: "/ico/usoon.svg", color: "#94a3b8", titleColor: "#94a3b8" },
+      GRAM: { title: "Gram (TON)/USDT", icon: "/ico/gram.svg", ws: "TON_USDT", color: "#29a9ea", titleColor: "#29a9ea" },
+      DOGE: { title: "Dogecoin/USDT", icon: `${ICO_REPO}/doge.svg`, ws: "DOGE_USDT", color: "#c2a633", titleColor: "#c2a633" },
+      AVAX: { title: "Avalanche/USDT", icon: `${ICO_REPO}/avax.svg`, ws: "AVAX_USDT", color: "#e84142", titleColor: "#e84142" },
+      SHIB: { title: "Shiba Inu/USDT", icon: `${ICO_REPO}/shib.svg`, ws: "SHIB_USDT", color: "#ffa409", titleColor: "#ffa409" },
+      LINK: { title: "Chainlink/USDT", icon: `${ICO_REPO}/link.svg`, ws: "LINK_USDT", color: "#2b6cb0", titleColor: "#2b6cb0" },
+      XMR: { title: "Monero/USDT", icon: `${ICO_REPO}/xmr.svg`, ws: "XMR_USDT", color: "#ff6600", titleColor: "#ff6600" },
+      BNB: { title: "BNB/USDT", icon: `${ICO_REPO}/bnb.svg`, ws: "BNB_USDT", color: "#f0b90b", titleColor: "#f0b90b" },
+      TRX: { title: "TRON/USDT", icon: `${ICO_REPO}/trx.svg`, ws: "TRX_USDT", color: "#ef0027", titleColor: "#ef0027" },
+      ADA: { title: "Cardano/USDT", icon: `${ICO_REPO}/ada.svg`, ws: "ADA_USDT", color: "#2563eb", titleColor: "#2563eb" },
+      ZEC: { title: "Zcash/USDT", icon: `${ICO_REPO}/zec.svg`, ws: "ZEC_USDT", color: "#ecb244", titleColor: "#ecb244" },
+      SUI: { title: "Sui/USDT", icon: "/ico/sui.svg", ws: "SUI_USDT", color: "#38bdf8", titleColor: "#38bdf8" },
+      LTC: { title: "Litecoin/USDT", icon: `${ICO_REPO}/ltc.svg`, ws: "LTC_USDT", color: "#9ca3af", titleColor: "#9ca3af" },
+      NOT: { title: "Notcoin/USDT", icon: "/ico/not.svg", ws: "NOT_USDT", color: "#e2e8f0", titleColor: "#e2e8f0" },
+      USD: { title: "🇺🇸 US Dollar", color: "#16a34a", titleColor: "#ffffff" },
+      EUR: { title: "🇪🇺 Euro", color: "#1d4ed8", titleColor: "#ffffff" },
+      GBP: { title: "🇬🇧 Pound Sterling", color: "#1e3a8a", titleColor: "#ffffff" },
+      CHF: { title: "🇨🇭 Swiss Franc", color: "#da291c", titleColor: "#ffffff" },
+      TRY: { title: "🇹🇷 Turkish Lira", color: "#e30a17", titleColor: "#ffffff" },
+      JPY: { title: "🇯🇵 Japanese Yen", color: "#ffffff", titleColor: "#ffffff" },
+      THB: { title: "🇹🇭 Thai Baht", color: "#2d2a4a", titleColor: "#ffffff" },
+      RUB: { title: "🇷🇺 Russian Ruble", color: "#0039a6", titleColor: "#ffffff" },
+      CNY: { title: "🇨🇳 Renminbi (Yuan)", color: "#ee1c25", titleColor: "#ffffff" },
+      AED: { title: "🇦🇪 Emirati Dirham", color: "#00732f", titleColor: "#ffffff" },
+      SGD: { title: "🇸🇬 Singapore Dollar", color: "#ef3340", titleColor: "#ffffff" },
+      CAD: { title: "🇨🇦 Canadian Dollar", color: "#d80621", titleColor: "#ffffff" },
+      AUD: { title: "🇦🇺 Australian Dollar", color: "#00008b", titleColor: "#ffffff" },
+      NZD: { title: "🇳🇿 New Zealand Dollar", color: "#00247d", titleColor: "#ffffff" },
+      KWD: { title: "🇰🇼 Kuwaiti Dinar", color: "#007a3d", titleColor: "#ffffff" },
+      MYR: { title: "🇲🇾 Malaysian Ringgit", color: "#ffcc00", titleColor: "#ffffff" },
+      DKK: { title: "🇩🇰 Danish Krone", color: "#c8102e", titleColor: "#ffffff" },
+      SEK: { title: "🇸🇪 Swedish Krona", color: "#006aa7", titleColor: "#ffffff" },
+      NOK: { title: "🇳🇴 Norwegian Krone", color: "#ba0c2f", titleColor: "#ffffff" },
+      IQD: { title: "🇮🇶 Iraqi Dinar", color: "#15803d", titleColor: "#ffffff" },
+      Emami: { title: "سکه امامی", rtl: true, icon: "/ico/emami.webp", color: "#ffd700", titleColor: "#ffd700" },
+      Bahar: { title: "سکه بهار آزادی", rtl: true, icon: "/ico/bahar.webp", color: "#ffd700", titleColor: "#ffd700" },
+      Half: { title: "نیم سکه", rtl: true, icon: "/ico/half.webp", color: "#ffd700", titleColor: "#ffd700" },
+      Qtr: { title: "ربع سکه", rtl: true, icon: "/ico/qtr.webp", color: "#ffd700", titleColor: "#ffd700" },
+      Mithqal: { title: "یک مثقال طلای آب‌شده", rtl: true, icon: "/ico/mithqal.webp", color: "#ffd700", titleColor: "#ffd700" },
+      Gold18: { title: "یک گرم طلای ۱۸ عیار", rtl: true, icon: "/ico/gold18.webp", color: "#ffd700", titleColor: "#ffd700" }
     };
     let param = new URLSearchParams(location.search).get("tgWebAppStartParam") || "BTC";
-    let currentSym = "BTC", currentRange = "1D", chartMode = "candle", allCandles = [], viewCount = 90, offset = 0, hoverIdx = -1;
-    let pinchStartDist = 0, pinchStartCount = 90, dragStartX = 0, dragStartOffset = 0, wsConn = null, pollTimer = null, pulsePhase = 0;
+    let currentSym = "BTC", currentRange = "1D", allCandles = [], viewCount = 100, offset = 0, hoverIdx = -1;
+    let pinchStartDist = 0, pinchStartCount = 100, dragStartX = 0, dragStartOffset = 0, wsConn = null;
     const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
-
-    function hexToRgba(hex, alpha) {
-      const c = hex.replace("#", "");
-      const r = parseInt(c.slice(0, 2), 16), g = parseInt(c.slice(2, 4), 16), b = parseInt(c.slice(4, 6), 16);
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
 
     function applyHeader(sym) {
       currentSym = sym;
-      const m = META[sym] || { title: sym, color: "#2962ff" };
+      const m = META[sym] || { title: sym, color: "#2962ff", titleColor: "#ffffff" };
       const top = document.getElementById("top");
       const box = document.getElementById("title-box");
       const prcBox = document.getElementById("prc-box");
       const img = document.getElementById("coin-icon");
-      document.getElementById("sym").innerText = m.title;
+      const symEl = document.getElementById("sym");
+      symEl.innerText = m.title;
+      symEl.style.color = m.titleColor || "#ffffff";
       box.classList.toggle("rtl", Boolean(m.rtl));
       if (m.rtl) { top.insertBefore(prcBox, box); } else { top.insertBefore(box, prcBox); }
       if (m.icon) {
@@ -191,51 +191,39 @@
       document.getElementById("live-dot").style.boxShadow = `0 0 6px ${brand}`;
     }
 
-    function applyLiveTick(liveP, ts) {
-      if (liveP <= 0 || allCandles.length === 0) return;
-      const lastC = allCandles[allCandles.length - 1];
-      lastC.close = liveP;
-      if (liveP > lastC.high) lastC.high = liveP;
-      if (liveP < lastC.low) lastC.low = liveP;
-      if (ts) lastC.time = ts;
-      document.getElementById("prc").innerText = fmtPrice(liveP);
-      if (hoverIdx < 0) updateBar(lastC);
-      draw();
-    }
-
     function connectRealtime(sym) {
       if (wsConn) { try { wsConn.close(); } catch (e) {} wsConn = null; }
-      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
       const m = META[sym];
-      if (m && m.ws) {
-        try {
-          wsConn = new WebSocket("wss" + "://api.gateio" + ".ws/ws/v4/");
-          wsConn.onopen = () => {
-            wsConn.send(JSON.stringify({ time: Math.floor(Date.now() / 1000), channel: "spot.tickers", event: "subscribe", payload: [m.ws] }));
-          };
-          wsConn.onmessage = ev => {
-            const msg = JSON.parse(ev.data);
-            if (msg.event === "update" && msg.result && msg.result.last) {
-              applyLiveTick(parseFloat(msg.result.last), 0);
+      if (!m || !m.ws) return;
+      try {
+        wsConn = new WebSocket("wss" + "://api.gateio" + ".ws/ws/v4/");
+        wsConn.onopen = () => {
+          wsConn.send(JSON.stringify({ time: Math.floor(Date.now() / 1000), channel: "spot.tickers", event: "subscribe", payload: [m.ws] }));
+        };
+        wsConn.onmessage = ev => {
+          const msg = JSON.parse(ev.data);
+          if (msg.event === "update" && msg.result && msg.result.last) {
+            const liveP = parseFloat(msg.result.last);
+            if (liveP > 0 && allCandles.length > 0) {
+              const lastC = allCandles[allCandles.length - 1];
+              lastC.close = liveP;
+              if (liveP > lastC.high) lastC.high = liveP;
+              if (liveP < lastC.low) lastC.low = liveP;
+              document.getElementById("prc").innerText = fmtPrice(liveP);
+              if (hoverIdx < 0) updateBar(lastC);
+              draw();
             }
-          };
-        } catch (e) {}
-      } else {
-        pollTimer = setInterval(async () => {
-          try {
-            const r = await fetch(`/api/chart?sym=${encodeURIComponent(sym)}&live=1&_t=${Date.now()}`);
-            const d = await r.json();
-            if (d && d.price > 0) applyLiveTick(d.price, d.time);
-          } catch (e) {}
-        }, 5000);
-      }
+          }
+        };
+      } catch (e) {}
     }
 
     function fmtPrice(v) {
       if (v >= 1000) return v.toLocaleString("en-US", { maximumFractionDigits: 0 });
       if (v >= 10) return v.toFixed(2);
       if (v >= 1) return v.toFixed(3);
-      return v.toFixed(5);
+      if (v >= 0.01) return v.toFixed(5);
+      return v.toFixed(8);
     }
 
     function fmtDate(ts, full = false) {
@@ -243,7 +231,7 @@
       const y = String(d.getFullYear()).slice(-2), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
       const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
       if (full) return `${d.getFullYear()}/${m}/${day} ${hh}:${mm}`;
-      return (currentRange === "1D" || currentRange === "1W") ? `${m}/${day} ${hh}:${mm}` : `${y}/${m}/${day}`;
+      return (currentRange === "1H" || currentRange === "5H" || currentRange === "1D" || currentRange === "1W") ? `${m}/${day} ${hh}:${mm}` : `${y}/${m}/${day}`;
     }
 
     function updateBar(c) {
@@ -295,7 +283,7 @@
       const isUp = lastC.close >= prevC.close;
       const badgeColor = isUp ? "#26a69a" : "#ef5350";
 
-      const bodyW = Math.min(2.4, Math.max(1.2, step * 0.58));
+      const bodyW = Math.min(2.3, Math.max(1.2, step * 0.58));
       ctx.lineWidth = 1;
       for (let i = 0; i < visible.length; i++) {
         const c = visible[i], x = i * step + step / 2;
@@ -335,11 +323,10 @@
         const r = await fetch(`/api/chart?sym=${encodeURIComponent(param)}&range=${encodeURIComponent(rng)}&_t=${Date.now()}`);
         const d = await r.json();
         const sym = d.symbol || param;
-        chartMode = d.mode || "candle";
         applyHeader(sym);
         allCandles = d.candles || [];
         offset = 0; hoverIdx = -1;
-        viewCount = rng === "ALL" ? Math.min(allCandles.length, 140) : allCandles.length;
+        viewCount = rng === "ALL" ? Math.min(allCandles.length, 150) : allCandles.length;
         if (!allCandles.length) { document.getElementById("msg").innerText = `No ${rng} data yet`; draw(); return; }
         const lastC = allCandles[allCandles.length - 1];
         document.getElementById("prc").innerText = fmtPrice(lastC.close);
