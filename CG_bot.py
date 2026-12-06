@@ -49,7 +49,7 @@ def to_subscript(s):
 
 def fetch_json(url, headers=None):
     sep = "&" if "?" in url else "?"
-    full_url = f"{url}{sep}_t={int(time.time())}"
+    full_url = f"{url}{sep}_t={int(time.time() * 1000)}"
     hdrs = {"User-Agent": "Mozilla/5.0", "Accept": "application/json", "Cache-Control": "no-cache"}
     if headers:
         hdrs.update(headers)
@@ -70,23 +70,30 @@ def get_fx_rates():
     except Exception:
         return {}
 
-def get_symbol_prev_close(sym, current_val):
-    if not SUPABASE_URL or not SUPABASE_KEY or current_val <= 0:
-        return 0.0
+def get_batch_prev_closes():
+    prev_map = {}
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        return prev_map
     base = SUPABASE_URL[:-8] if SUPABASE_URL.endswith("/rest/v1") else SUPABASE_URL
-    q_sym = "EUR" if sym in ("USD", "IQD") else sym
     try:
-        url = f"{base}/rest/v1/candles?symbol=eq.{q_sym}&timeframe=eq.1D&order=time.desc&limit=15&select=open,close"
+        url = f"{base}/rest/v1/candles?timeframe=eq.1D&order=time.desc&limit=1000&select=symbol,open,close"
         rows = fetch_json(url, {"apikey": SUPABASE_KEY})
-        ref_cur = float(rows[0]["close"]) if rows else 0.0
+        latest = {}
         for r in rows:
-            for field in ("open", "close"):
-                v = float(r.get(field) or 0)
-                if v > 0 and ref_cur > 0 and abs(v - ref_cur) / ref_cur >= 0.001:
-                    return current_val * (v / ref_cur)
+            sym = r.get("symbol")
+            c = float(r.get("close") or 0)
+            o = float(r.get("open") or 0)
+            if not sym or c <= 0:
+                continue
+            if sym not in latest:
+                latest[sym] = c
+            ref = latest[sym]
+            for val in (o, c):
+                if sym not in prev_map and val > 0 and abs(val - ref) / ref >= 0.0005:
+                    prev_map[sym] = val
     except Exception:
         pass
-    return 0.0
+    return prev_map
 
 def parse_num(s):
     if not s:
@@ -110,7 +117,7 @@ def fmt_usd_val(val):
 def pad_left(label):
     w = sum(0.5 if c in "I1().l" else (1.05 if c in "WMGO" else 0.85) for c in label)
     return "\u2006" * max(1, round((6.8 - w) * 2))
-def build_post(tgju, fx_rates):
+def build_post(tgju, fx_rates, prev_closes):
     now = datetime.now(timezone(timedelta(hours=3, minutes=30)))
     j_str = to_arabic(jdatetime.datetime.fromgregorian(datetime=now).strftime("%Y/%m/%d"))
     lines = [
@@ -118,22 +125,14 @@ def build_post(tgju, fx_rates):
         "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄"
     ]
 
-    eur_toman = parse_num(tgju.get("price_eur", {}).get("p")) / 10.0
-    gbp_toman = parse_num(tgju.get("price_gbp", {}).get("p")) / 10.0
-    eur_fx = float(fx_rates.get("EUR", 0))
-    gbp_fx = float(fx_rates.get("GBP", 0))
+    usd_obj = tgju.get("price_dollar_dt") if parse_num(tgju.get("price_dollar_dt", {}).get("p")) > 0 else tgju.get("price_dollar_rl", {})
+    usd_toman = parse_num(usd_obj.get("p")) / 10.0
 
-    implied_usds = []
-    if eur_toman > 10000 and eur_fx > 0:
-        implied_usds.append(eur_toman * eur_fx)
-    if gbp_toman > 10000 and gbp_fx > 0:
-        implied_usds.append(gbp_toman * gbp_fx)
-
-    if implied_usds:
-        usd_toman = sum(implied_usds) / len(implied_usds)
-    else:
-        usd_obj = tgju.get("price_dollar_dt") or tgju.get("price_dollar_rl") or {}
-        usd_toman = parse_num(usd_obj.get("p")) / 10.0
+    if usd_toman <= 10000:
+        eur_toman = parse_num(tgju.get("price_eur", {}).get("p")) / 10.0
+        eur_fx = float(fx_rates.get("EUR", 0))
+        if eur_toman > 10000 and eur_fx > 0:
+            usd_toman = eur_toman * eur_fx
 
     ons_dp = parse_num(tgju.get("ons", {}).get("dp"))
     if str(tgju.get("ons", {}).get("dt", "")).lower() == "low" and ons_dp > 0:
@@ -151,11 +150,6 @@ def build_post(tgju, fx_rates):
         if toman_val <= 0 and usd_toman > 0 and fx_per_usd > 0:
             toman_val = usd_toman / fx_per_usd
 
-        if code == "AED" and usd_toman > 0:
-            aed_market = usd_toman / 3.635
-            if toman_val < aed_market:
-                toman_val = aed_market
-
         if toman_val > 0:
             saved_prices[db_sym] = toman_val
 
@@ -168,9 +162,14 @@ def build_post(tgju, fx_rates):
             dp = ons_dp
 
         if abs(dp) < 0.05 and toman_val > 0:
-            prev_c = get_symbol_prev_close(db_sym, toman_val)
-            if prev_c > 0:
+            lookup_sym = "EUR" if db_sym in ("USD", "IQD") else db_sym
+            prev_c = prev_closes.get(db_sym) or prev_closes.get(lookup_sym) or 0.0
+            if prev_c > 0 and db_sym == lookup_sym:
                 dp = ((toman_val - prev_c) / prev_c) * 100.0
+            elif prev_c > 0 and lookup_sym == "EUR":
+                cur_eur = parse_num(tgju.get("price_eur", {}).get("p")) / 10.0
+                if cur_eur > 0:
+                    dp = ((cur_eur - prev_c) / prev_c) * 100.0
 
         usd_val = 0.0
         if item_type == "fx":
@@ -232,7 +231,8 @@ if __name__ == "__main__":
         time.sleep(150)
         tgju_data = get_tgju_data()
         fx_data = get_fx_rates()
-        post_text, saved_prices = build_post(tgju_data, fx_data)
+        prev_closes = get_batch_prev_closes()
+        post_text, saved_prices = build_post(tgju_data, fx_data, prev_closes)
         record_live_prices(saved_prices)
         tg_call("sendMessage", {
             "chat_id": CHANNEL_ID,
