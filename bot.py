@@ -22,6 +22,8 @@ WATCHLIST = [
     {"symbol": "USOON", "type": "commodity", "tv": "TVC:USOIL"},
     {"symbol": "GRAM", "type": "crypto", "lookup": "TON", "tv": "OKX:TONUSDT"},
     {"symbol": "DOGE", "type": "crypto", "lookup": "DOGE", "tv": "BINANCE:DOGEUSDT"},
+    {"symbol": "AVAX", "type": "crypto", "lookup": "AVAX", "tv": "BINANCE:AVAXUSDT"},
+    {"symbol": "SHIB", "type": "crypto", "lookup": "SHIB", "tv": "BINANCE:SHIBUSDT"},
     {"symbol": "LINK", "type": "crypto", "lookup": "LINK", "tv": "BINANCE:LINKUSDT"},
     {"symbol": "XMR", "type": "crypto", "lookup": "XMR", "tv": "KRAKEN:XMRUSD"},
     {"symbol": "BNB", "type": "crypto", "lookup": "BNB", "tv": "BINANCE:BNBUSDT"},
@@ -45,12 +47,14 @@ def to_subscript(s):
 def fetch_json(host, path):
     scheme = "https" + "://"
     sep = "&" if "?" in path else "?"
-    full_url = f"{scheme}{host}{path}{sep}_t={int(time.time())}"
+    full_url = f"{scheme}{host}{path}{sep}_t={int(time.time() * 1000)}"
     req = urllib.request.Request(
         full_url,
         headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
-            "Cache-Control": "no-cache"
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Accept": "application/json",
+            "Cache-Control": "no-cache",
+            "Pragma": "no-cache"
         }
     )
     with urllib.request.urlopen(req, timeout=15) as r:
@@ -66,17 +70,20 @@ def get_usdt_irt():
     except Exception:
         pass
     try:
-        d = fetch_json("call5.tgju" + ".org", "/ajax.json")
-        raw = str(d.get("current", {}).get("price_tether_irl", {}).get("p", "")).replace(",", "")
-        if raw and float(raw) > 100000:
-            rates.append(float(raw) / 10.0)
+        d = fetch_json("api.bitpin" + ".ir", "/v1/mkt/markets/")
+        for item in d.get("results", []):
+            if item.get("code") == "USDT_IRT":
+                p = float(item.get("price", 0))
+                if p > 10000:
+                    rates.append(p)
+                break
     except Exception:
         pass
     try:
-        d = fetch_json("api.nobitex" + ".ir", "/market/stats?srcCurrency=usdt&dstCurrency=rls")
-        p = float(d["stats"]["usdt-rls"]["latest"]) / 10.0
-        if p > 10000:
-            rates.append(p)
+        d = fetch_json("call5.tgju" + ".org", "/ajax.json")
+        raw = str(d.get("current", {}).get("crypto-tether-irr", {}).get("p", "")).replace(",", "").strip()
+        if raw and float(raw) > 100000:
+            rates.append(float(raw) / 10.0)
     except Exception:
         pass
     if not rates:
@@ -115,22 +122,35 @@ def get_cryptos():
 
 def get_commodities():
     comm = {}
-    try:
-        xag = fetch_json("api.gold-api" + ".com", "/price/XAG")
-        if xag.get("price"):
-            comm["SLVON"] = {"price": float(xag["price"]), "chg": 0.0}
-    except Exception:
-        pass
-    for sym, tk in {"COPXON": "HG=F", "USOON": "CL=F"}.items():
-        try:
-            d = fetch_json("query2.finance.yahoo" + ".com", "/v8/finance/chart/" + tk + "?interval=1d&range=2d")
-            for it in d.get("chart", {}).get("result", []):
-                meta = it.get("meta", {})
-                p = float(meta.get("regularMarketPrice", 0))
-                prev = float(meta.get("chartPreviousClose", 0))
-                if p > 0:
-                    comm[sym] = {"price": p, "chg": ((p - prev) / prev * 100.0) if prev > 0 else 0.0}
+    for sym, tickers in {
+        "SLVON": ["SLV", "SI=F"],
+        "COPXON": ["HG=F", "CPER"],
+        "USOON": ["CL=F", "USO"]
+    }.items():
+        for tk in tickers:
+            try:
+                d = fetch_json("query2.finance.yahoo" + ".com", "/v8/finance/chart/" + tk + "?interval=1d&range=2d")
+                for it in d.get("chart", {}).get("result", []):
+                    meta = it.get("meta", {})
+                    p = float(meta.get("regularMarketPrice", 0))
+                    prev = float(meta.get("chartPreviousClose", 0))
+                    if p > 0:
+                        comm[sym] = {"price": p, "chg": ((p - prev) / prev * 100.0) if prev > 0 else 0.0}
+                        break
+                if sym in comm:
                     break
+            except Exception:
+                pass
+    if "SLVON" not in comm:
+        try:
+            d = fetch_json("call5.tgju" + ".org", "/ajax.json")
+            ag = d.get("current", {}).get("silver", {})
+            p = float(str(ag.get("p", "0")).replace(",", ""))
+            dp = float(str(ag.get("dp", "0")).replace(",", ""))
+            if str(ag.get("dt", "")).lower() == "low" and dp > 0:
+                dp = -dp
+            if p > 0:
+                comm["SLVON"] = {"price": p, "chg": dp}
         except Exception:
             pass
     return comm
@@ -147,7 +167,9 @@ def fmt_num(v, is_usdt=False):
         return f"{v:,.3f}"
     if v >= 0.01:
         return f"{v:,.5f}"
-    return f"{v:,.7f}"
+    if v >= 0.0001:
+        return f"{v:,.7f}"
+    return f"{v:,.8f}"
 
 def pad_compact(sym):
     w_s = sum(0.5 if c in "I1" else (1.05 if c in "WMGO" else 0.85) for c in sym)
@@ -224,7 +246,7 @@ def build_post(usdt_irt, cryptos, comms):
         else:
             usd_part = f"$<code>{num_str}</code>"
 
-        lines.append(f"▫️{link}{g1}{usd_part}{g2_use}{dot}{pct}{pre_toman}\u200eتومن{irt_sep}\u200e{irt_display}")
+        lines.append(f"▸{link}{g1}{usd_part}{g2_use}{dot}{pct}{pre_toman}\u200eتومن{irt_sep}\u200e{irt_display}")
 
     if len(tracker) >= 2:
         hi = max(tracker, key=lambda x: x["chg"])
