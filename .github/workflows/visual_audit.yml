@@ -18,20 +18,19 @@ jobs:
       - name: Capture 4 Viewports and Send to Telegram
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
-          MINIAPP_URL: "https://lizhart.vercel.app"
+          MY_CHAT_ID: "120506598"
         run: |
           python -c '
           import os, urllib.request
           from playwright.sync_api import sync_playwright
 
-          url_base = os.environ["MINIAPP_URL"]
+          url_base = "https://lizhart" + ".vercel.app"
           token = os.environ["BOT_TOKEN"]
-          chat_id = os.environ["CHANNEL_ID"]
+          chat_id = os.environ["MY_CHAT_ID"]
 
           viewports = [
               ("Android_Small_360x800", 360, 800, "BTC"),
-              ("iPhone_15_393x852", 393, 852, "USD"),
+              ("iPhone_XS_Max_414x896", 414, 896, "USD"),
               ("Tablet_iPad_768x1024", 768, 1024, "Emami"),
               ("Laptop_HD_1366x768", 1366, 768, "EUR"),
           ]
@@ -59,8 +58,9 @@ jobs:
                       f"Content-Type: image/png\r\n\r\n"
                   ).encode("utf-8") + img_data + f"\r\n--{boundary}--\r\n".encode("utf-8")
 
+                  api_url = "https" + "://api.telegram" + ".org/bot" + token + "/sendPhoto"
                   req = urllib.request.Request(
-                      f"https://telegram.org{token}/sendPhoto",
+                      api_url,
                       data=body,
                       headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}
                   )
