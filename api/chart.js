@@ -18,7 +18,7 @@ module.exports = async function handler(req, res) {
   const nowSec = Math.floor(Date.now() / 1000);
   const durations = {
     "1H": 4500,
-    "5H": 19800,
+    "3H": 12600,
     "1D": 90000,
     "1W": 626400,
     "1M": 2764800,
@@ -107,7 +107,7 @@ module.exports = async function handler(req, res) {
 
   const gateCfg = {
     "1H": { tf: "1m", lim: 80 },
-    "5H": { tf: "5m", lim: 70 },
+    "3H": { tf: "5m", lim: 45 },
     "1D": { tf: "15m", lim: 105 },
     "1W": { tf: "1h", lim: 180 },
     "1M": { tf: "4h", lim: 195 },
@@ -147,7 +147,7 @@ module.exports = async function handler(req, res) {
     if (!sbUrl || !sbKey) return res.status(200).json({ symbol: sym, mode: "candle", candles: [] });
 
     let dbTf = "1D";
-    if (range === "1H" || range === "5H" || range === "1D") dbTf = "15m";
+    if (range === "1H" || range === "3H" || range === "1D") dbTf = "15m";
     else if (range === "1W" || range === "1M") dbTf = "1H";
 
     let querySym = sym;
