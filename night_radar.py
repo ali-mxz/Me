@@ -126,5 +126,5 @@ if __name__ == "__main__":
         else:
               mn, mx = min(vals), max(vals)
             st = "LIVE_MOVING" if mx > mn else "FROZEN_AT_NIGHT"
-            print(
+            print(f"{k:18s} | Hits:{len(vals)}/{rounds} | Min:{mn:,.0f} | Max:{mx:,.0f} | Diff:{mx-mn:,.0f} | {st}", flush=True)
       
