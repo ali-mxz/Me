@@ -35,10 +35,10 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 8px;
+      padding: 6px 6px;
       background: #0f131a;
       border-bottom: 1px solid #1a1f2b;
-      gap: 3px;
+      gap: 2px;
     }
     .tf-btn {
       flex: 1;
@@ -47,7 +47,7 @@
       border: 1px solid #252a37;
       padding: 5px 0;
       border-radius: 5px;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 600;
       text-align: center;
       cursor: pointer;
@@ -99,6 +99,7 @@
     <button class="tf-btn" data-tf="3M">3M</button>
     <button class="tf-btn" data-tf="6M">6M</button>
     <button class="tf-btn" data-tf="1Y">1Y</button>
+    <button class="tf-btn" data-tf="3Y">3Y</button>
     <button class="tf-btn" data-tf="ALL">ALL</button>
   </div>
   <div id="ohlc-bar">
@@ -231,7 +232,7 @@
       const y = String(d.getFullYear()).slice(-2), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
       const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
       if (full) return `${d.getFullYear()}/${m}/${day} ${hh}:${mm}`;
-      return (currentRange === "1H" || currentRange === "5H" || currentRange === "1D" || currentRange === "1W") ? `${m}/${day} ${hh}:${mm}` : `${y}/${m}/${day}`;
+      return (currentRange === "1H" || currentRange === "3H" || currentRange === "1D" || currentRange === "1W") ? `${m}/${day} ${hh}:${mm}` : `${y}/${m}/${day}`;
     }
 
     function updateBar(c) {
@@ -372,7 +373,10 @@
 
     window.addEventListener("resize", draw);
     fetchChart("1D");
+    const tgScript = document.createElement("script");
+    tgScript.src = "https" + "://telegram" + ".org/js/telegram-web-app.js";
+    tgScript.async = true;
+    document.body.appendChild(tgScript);
   </script>
-  <script src="https://telegram.org" async></script>
 </body>
 </html>
