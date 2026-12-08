@@ -25,8 +25,8 @@ def fetch_text(url, accept="text/html"):
             "Cache-Control": "no-cache"
         }
     )
-        with urllib.request.urlopen(req, timeout=20) as r:
-                return r.read().decode("utf-8", errors="ignore")
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.read().decode("utf-8", errors="ignore")
 
 def norm_digits(s):
     return s.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"))
@@ -51,7 +51,7 @@ def probe_night():
         res["Alanchand_Emami"] = scan_near(h, ["سکه امامی", "امامی"], 180000000, 400000000)
     except Exception:
         res["Alanchand_USD"] = -1
-      
+
     try:
         h = fetch_text("https://arzdigital" + ".com/currencies/")
         res["ArzDigital_USD"] = scan_near(h, ["دلار", "USD"], 200000, 450000)
@@ -118,13 +118,13 @@ if __name__ == "__main__":
             slp = random.randint(480, 720)
             print(f"Sleeping {slp}s...", flush=True)
             time.sleep(slp)
+
     print("\n================ NIGHT RADAR SUMMARY ================", flush=True)
     for k in SOURCES:
         vals = hist[k]
         if not vals:
             print(f"{k:18s} | NO_VALID_DATA", flush=True)
         else:
-              mn, mx = min(vals), max(vals)
+            mn, mx = min(vals), max(vals)
             st = "LIVE_MOVING" if mx > mn else "FROZEN_AT_NIGHT"
             print(f"{k:18s} | Hits:{len(vals)}/{rounds} | Min:{mn:,.0f} | Max:{mx:,.0f} | Diff:{mx-mn:,.0f} | {st}", flush=True)
-      
