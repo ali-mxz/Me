@@ -103,7 +103,7 @@ def get_fx_rates():
         return d.get("rates", {})
     except Exception:
         return {}
-def sync_night_state(day_usd, live_usdt, is_board_closed):
+        def sync_night_state(day_usd, live_usdt, is_board_closed):
     if not SUPABASE_URL or not SUPABASE_KEY or live_usdt <= 0:
         return day_usd, 0.0
     base = SUPABASE_URL[:-8] if SUPABASE_URL.endswith("/rest/v1") else SUPABASE_URL
@@ -226,7 +226,11 @@ def build_post(tgju, fx_rates, live_usdt):
 
         irt_display = f"<code>{toman_val:,.0f}</code>" if toman_val >= 10 else (f"<code>{toman_val:,.2f}</code>" if toman_val > 0 else "—")
         is_long = (toman_val >= 10_000_000)
-        lines.append(f"{flag}{linked_label}{g1}{rate_part}{'\u2002\u200a' if code == 'Gold18' else ('\u2002\u2006' if is_long else '\u2002\u2002')}{dot}{pct}{'\u200a' if is_long else '\u2006'}\u200eتومن{'\u200a' if is_long else '\u2009'}\u200e{irt_display}")
+        gap_mid = "\u2002\u200a" if code == "Gold18" else ("\u2002\u2006" if is_long else "\u2002\u2002")
+        pre_toman = "\u200a" if is_long else "\u2006"
+        irt_sep = "\u200a" if is_long else "\u2009"
+        ltr_mark = "\u200e"
+        lines.append(f"{flag}{linked_label}{g1}{rate_part}{gap_mid}{dot}{pct}{pre_toman}{ltr_mark}تومن{irt_sep}{ltr_mark}{irt_display}")
 
     return "\n".join(lines), saved_prices
 
