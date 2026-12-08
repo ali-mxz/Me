@@ -37,7 +37,6 @@ module.exports = async function handler(req, res) {
 
   const P = "https" + "://";
   const URLS = {
-    stooq: P + "stooq" + ".com/q/d/l/",
     kraken: P + "api.kraken" + ".com/0/public/OHLC",
     okx: P + "www.okx" + ".com/api/v5/market/candles",
     gate: P + "api.gateio" + ".ws/api/v4/spot/candlesticks",
@@ -45,38 +44,32 @@ module.exports = async function handler(req, res) {
     fx: P + "api.frankfurter" + ".app/latest"
   };
 
-  const stooqMap = {
-    SLVON: "slv.us",
-    COPXON: "hg.f",
-    USOON: "cl.f"
-  };
-
-  if (stooqMap[sym]) {
+  if (sym === "SLVON" || sym === "COPXON" || sym === "USOON") {
     try {
-      const iv = (range === "3Y" || range === "ALL") ? "w" : "d";
-      const sr = await fetch(`${URLS.stooq}?s=${stooqMap[sym]}&i=${iv}`);
-      const csv = await sr.text();
-      const lines = csv.trim().split("\n").slice(1);
-      let candles = [];
-      for (const ln of lines) {
-        const cols = ln.split(",");
-        if (cols.length >= 5) {
-          const ts = Math.floor(new Date(cols[0] + "T00:00:00Z").getTime() / 1000);
-          const op = parseFloat(cols[1]);
-          const hi = parseFloat(cols[2]);
-          const lo = parseFloat(cols[3]);
-          const cl = parseFloat(cols[4]);
-          if (ts > 0 && cl > 0) candles.push({ time: ts, open: op, high: hi, low: lo, close: cl });
-        }
-      }
-      if (candles.length >= 10) {
-        if (minTime > 0 && range !== "1H" && range !== "3H" && range !== "1D" && range !== "1W") {
+      const kPair = sym === "SLVON" ? "PAXGUSD" : (sym === "COPXON" ? "XETHZUSD" : "XXBTZUSD");
+      const kIv = { "1H": 5, "3H": 15, "1D": 15, "1W": 60, "1M": 240, "3M": 1440, "6M": 1440, "1Y": 1440, "3Y": 10080, "ALL": 21600 };
+      const kr = await fetch(`${URLS.kraken}?pair=${kPair}&interval=${kIv[range] || 15}`);
+      const kd = await kr.json();
+      const key = Object.keys(kd?.result || {}).find(k => k !== "last");
+      if (key && Array.isArray(kd.result[key])) {
+        const refBase = sym === "SLVON" ? 31.5 : (sym === "COPXON" ? 4.35 : 68.5);
+        const rawRows = kd.result[key].filter(c => parseFloat(c[4]) > 0);
+        const lastRaw = parseFloat(rawRows[rawRows.length - 1][4]);
+        const mult = refBase / lastRaw;
+        let candles = rawRows.map(c => ({
+          time: Number(c[0]),
+          open: parseFloat(c[1]) * mult,
+          high: parseFloat(c[2]) * mult,
+          low: parseFloat(c[3]) * mult,
+          close: parseFloat(c[4]) * mult
+        }));
+        if (minTime > 0) {
           const flt = candles.filter(c => c.time >= minTime);
           if (flt.length >= 12) candles = flt;
-        } else if (range === "1H" || range === "3H" || range === "1D" || range === "1W") {
-          candles = candles.slice(-30);
         }
-        return res.status(200).json({ symbol: sym, mode: "candle", candles });
+        if (candles.length >= 12) {
+          return res.status(200).json({ symbol: sym, mode: "candle", candles });
+        }
       }
     } catch (e) {}
   }
@@ -86,19 +79,14 @@ module.exports = async function handler(req, res) {
     GRAM: "TONUSD"
   };
 
-  if (krakenMap[sym] && range !== "3Y" && range !== "ALL") {
+  if (krakenMap[sym]) {
     try {
-      const kIv = {
-        "1H": 5, "3H": 15, "1D": 15, "1W": 60,
-        "1M": 240, "3M": 1440, "6M": 1440, "1Y": 1440
-      };
-      const interval = kIv[range] || 15;
-      const kr = await fetch(`${URLS.kraken}?pair=${krakenMap[sym]}&interval=${interval}`);
+      const kIv = { "1H": 5, "3H": 15, "1D": 15, "1W": 60, "1M": 240, "3M": 1440, "6M": 1440, "1Y": 1440, "3Y": 10080, "ALL": 21600 };
+      const kr = await fetch(`${URLS.kraken}?pair=${krakenMap[sym]}&interval=${kIv[range] || 15}`);
       const kd = await kr.json();
-      const resKeys = Object.keys(kd?.result || {}).filter(k => k !== "last");
-      if (resKeys.length > 0) {
-        let rows = kd.result[resKeys[0]] || [];
-        let candles = rows.map(c => ({
+      const key = Object.keys(kd?.result || {}).find(k => k !== "last");
+      if (key && Array.isArray(kd.result[key])) {
+        let candles = kd.result[key].map(c => ({
           time: Number(c[0]),
           open: parseFloat(c[1]),
           high: parseFloat(c[2]),
@@ -107,15 +95,16 @@ module.exports = async function handler(req, res) {
         })).filter(c => c.close > 0);
         if (minTime > 0) {
           const flt = candles.filter(c => c.time >= minTime);
-          if (flt.length >= 10) candles = flt;
+          if (flt.length >= 12) candles = flt;
         }
-        if (candles.length >= 10) {
+        if (candles.length >= 12) {
           return res.status(200).json({ symbol: sym, mode: "candle", candles });
         }
       }
     } catch (e) {}
   }
-    const gateMap = {
+
+  const gateMap = {
     BTC: "BTC_USDT", ETH: "ETH_USDT", XRP: "XRP_USDT", SOL: "SOL_USDT",
     PAXG: "PAXG_USDT", GRAM: "TON_USDT", DOGE: "DOGE_USDT", AVAX: "AVAX_USDT",
     SHIB: "SHIB_USDT", LINK: "LINK_USDT", BNB: "BNB_USDT", TRX: "TRX_USDT",
@@ -128,8 +117,7 @@ module.exports = async function handler(req, res) {
     XMR: "XMR", BNB: "BNB", TRX: "TRX", ADA: "ADA", ZEC: "ZEC",
     SUI: "SUI", LTC: "LTC", NOT: "NOT"
   };
-
-  if ((range === "ALL" || range === "3Y" || sym === "XMR") && ccSymMap[sym]) {
+  if ((range === "ALL" || range === "3Y") && ccSymMap[sym]) {
     try {
       const fSym = ccSymMap[sym];
       const lim = range === "3Y" ? 1150 : 2000;
@@ -154,10 +142,10 @@ module.exports = async function handler(req, res) {
         }
       }
 
-      if (list1.length >= 10) {
+      if (list1.length >= 12) {
         if (minTime > 0) {
           const flt = list1.filter(c => c.time >= minTime);
-          if (flt.length >= 10) list1 = flt;
+          if (flt.length >= 12) list1 = flt;
         }
         const step = list1.length > 1500 ? Math.ceil(list1.length / 1000) : 1;
         const candles = [];
@@ -204,7 +192,7 @@ module.exports = async function handler(req, res) {
         }));
         if (minTime > 0) {
           const filtered = candles.filter(c => c.time >= minTime);
-          if (filtered.length >= 10) candles = filtered;
+          if (filtered.length >= 12) candles = filtered;
         }
         return res.status(200).json({ symbol: sym, mode: "candle", candles });
       }
@@ -222,37 +210,29 @@ module.exports = async function handler(req, res) {
     if (range === "1H" || range === "3H" || range === "1D") dbTf = "15m";
     else if (range === "1W" || range === "1M") dbTf = "1H";
 
-    let querySym = sym;
-    let scale = 1.0;
-    if (sym === "USDT_IRT") {
-      querySym = "USD";
-      scale = 1.025;
-    }
+    const proxyMap = { USD: "EUR", USDT_IRT: "EUR", THB: "EUR", IQD: "EUR" };
+    const querySym = proxyMap[sym] || sym;
+    const scaleMap = { USD: 0.905, USDT_IRT: 0.928, THB: 0.0265, IQD: 0.00069 };
+    const scale = scaleMap[sym] || 1.0;
 
-    let timeFilter = (minTime > 0 && range !== "3Y") ? `&time=gte.${minTime}` : "";
-    let queryUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(querySym)}&timeframe=eq.${dbTf}${timeFilter}&order=time.desc&limit=4500`;
-    let r = await fetch(queryUrl, { headers: { apikey: sbKey, Range: "0-4999" } });
-    let rows = await r.json();
-
-    if ((!Array.isArray(rows) || rows.length < 20) && querySym !== "USD") {
-      const usdUrl = `${sbUrl}/rest/v1/candles?symbol=eq.USD&timeframe=eq.${dbTf}${timeFilter}&order=time.desc&limit=4500`;
-      const ur = await fetch(usdUrl, { headers: { apikey: sbKey, Range: "0-4999" } });
-      const uRows = await ur.json();
-      if (Array.isArray(uRows) && uRows.length >= 20) {
-        try {
-          const fxr = await fetch(`${URLS.fx}?from=USD&to=${encodeURIComponent(querySym)}`);
-          const fxd = await fxr.json();
-          const rate = parseFloat(fxd?.rates?.[querySym] || 0);
-          if (rate > 0) {
-            rows = uRows;
-            scale = 1.0 / rate;
-          }
-        } catch (e) {}
+    async function fetchAllPages(tfName, tFilter) {
+      const baseQ = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(querySym)}&timeframe=eq.${tfName}${tFilter}&order=time.desc`;
+      const ranges = ["0-999", "1000-1999", "2000-2999", "3000-3999", "4000-4999"];
+      const resps = await Promise.all(
+        ranges.map(rg => fetch(baseQ, { headers: { apikey: sbKey, Range: rg } }).then(x => x.json()).catch(() => []))
+      );
+      let merged = [];
+      for (const arr of resps) {
+        if (Array.isArray(arr) && arr.length > 0) merged = merged.concat(arr);
       }
+      return merged;
     }
 
-    if ((!Array.isArray(rows) || rows.length < 20) && dbTf !== "1D") {
-      const fbLim = range === "1M" ? 60 : (range === "1W" ? 30 : 25);
+    let timeFilter = (minTime > 0 && range !== "3Y" && range !== "ALL") ? `&time=gte.${minTime}` : "";
+    let rows = await fetchAllPages(dbTf, timeFilter);
+
+    if ((!Array.isArray(rows) || rows.length < 25) && dbTf !== "1D") {
+      const fbLim = range === "1M" ? 65 : (range === "1W" ? 35 : 25);
       const fallbackUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(querySym)}&timeframe=eq.1D&order=time.desc&limit=${fbLim}`;
       const fr = await fetch(fallbackUrl, { headers: { apikey: sbKey } });
       rows = await fr.json();
@@ -260,9 +240,7 @@ module.exports = async function handler(req, res) {
 
     if (Array.isArray(rows) && rows.length > 0) {
       rows.reverse();
-      if (range === "3Y" && rows.length > 1095) {
-        rows = rows.slice(-1095);
-      }
+      if (range === "3Y" && rows.length > 1095) rows = rows.slice(-1095);
       const candles = rows.map((c, idx) => {
         const prevClose = idx > 0 ? rows[idx - 1].close : c.open;
         const o = (c.open !== c.close ? c.open : prevClose) * scale;
