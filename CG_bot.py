@@ -103,7 +103,8 @@ def get_fx_rates():
         return d.get("rates", {})
     except Exception:
         return {}
-        def sync_night_state(day_usd, live_usdt, is_board_closed):
+
+def sync_night_state(day_usd, live_usdt, is_board_closed):
     if not SUPABASE_URL or not SUPABASE_KEY or live_usdt <= 0:
         return day_usd, 0.0
     base = SUPABASE_URL[:-8] if SUPABASE_URL.endswith("/rest/v1") else SUPABASE_URL
