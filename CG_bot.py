@@ -103,7 +103,6 @@ def get_fx_rates():
         return d.get("rates", {})
     except Exception:
         return {}
-
 def sync_night_state(day_usd, live_usdt, is_board_closed):
     if not SUPABASE_URL or not SUPABASE_KEY or live_usdt <= 0:
         return day_usd, 0.0
@@ -161,9 +160,26 @@ def fmt_usd_val(val):
         return f"{val:,.3f}"
     return f"{val:,.4f}"
 
-def pad_left(label):
-    w = sum(0.5 if c in "I1().l" else (1.05 if c in "WMGO" else 0.85) for c in label)
-    return "\u2006" * max(1, round((6.8 - w) * 2))
+def pad_units(units):
+    n = max(1, round(units))
+    en = n // 3
+    th = n % 3
+    return ("\u2002" * en) + ("\u2006" * th)
+
+def text_width(s):
+    w = 0.0
+    for c in s:
+        if c in "I1().l,:":
+            w += 0.55
+        elif c in "WMGO@":
+            w += 1.25
+        elif c in "0123456789$€£₣₺¥฿₽—":
+            w += 1.0
+        elif c == " ":
+            w += 0.5
+        else:
+            w += 0.95
+    return w
 
 def build_post(tgju, fx_rates, live_usdt):
     now = datetime.now(timezone(timedelta(hours=3, minutes=30)))
@@ -185,6 +201,7 @@ def build_post(tgju, fx_rates, live_usdt):
         ons_dp = -ons_dp
 
     saved_prices = {}
+    ltr = "\u200e"
     for flag, code, sym, key1, key2, div_factor, fx_code, item_type, db_sym in ITEMS:
         obj = tgju.get(key1) if parse_num(tgju.get(key1, {}).get("p")) > 0 else tgju.get(key2, {})
         board_toman = (parse_num(obj.get("p")) / 10.0) / div_factor
@@ -195,18 +212,18 @@ def build_post(tgju, fx_rates, live_usdt):
         fx_per_usd = float(fx_rates[fx_code]) if (fx_code in fx_rates and fx_rates[fx_code] > 0) else 0.0
         if item_type == "usd":
             toman_val = active_usd
-            if is_board_closed and abs(night_usd_chg) >= 0.05:
+            if is_board_closed and abs(night_usd_chg) >= 0.01:
                 dp = night_usd_chg
         elif item_type == "fx":
             if is_board_closed and active_usd > 0 and fx_per_usd > 0:
                 toman_val = active_usd / fx_per_usd
-                if abs(night_usd_chg) >= 0.05:
+                if abs(night_usd_chg) >= 0.01:
                     dp = night_usd_chg
             else:
                 toman_val = board_toman if board_toman > 0 else (active_usd / fx_per_usd if fx_per_usd > 0 else 0.0)
         else:
             toman_val = board_toman
-            if abs(dp) < 0.05 and abs(ons_dp) >= 0.05:
+            if abs(dp) < 0.01 and abs(ons_dp) >= 0.01:
                 dp = ons_dp
 
         if toman_val > 0:
@@ -214,24 +231,39 @@ def build_post(tgju, fx_rates, live_usdt):
 
         usd_val = (1.0 / fx_per_usd) if (item_type == "fx" and fx_per_usd > 0) else (toman_val / active_usd if (item_type == "gold" and active_usd > 0) else 0.0)
         left_label = f"{code} {sym}" if sym else code
-        g1 = "\u2009" if code == "Gold18" else pad_left(left_label)
         linked_label = f'<a href="{MINI_APP_BASE}{db_sym}">{left_label}</a>'
-        rate_part = "\u2002\u2002\u2002\u2002\u2002" if item_type == "usd" else (f"$<code>{fmt_usd_val(usd_val)}</code>" if usd_val > 0 else "—")
 
-        if dp >= 0.05:
+        if item_type == "usd":
+            rate_raw = ""
+            rate_html = ""
+        else:
+            r_str = fmt_usd_val(usd_val)
+            rate_raw = f"${r_str}" if r_str != "—" else "—"
+            rate_html = f"$<code>{r_str}</code>" if r_str != "—" else "—"
+
+        if dp >= 0.01:
             dot, pct = "🟢", to_subscript(f"+{dp:.1f}")
-        elif dp <= -0.05:
+        elif dp <= -0.01:
             dot, pct = "🔴", to_subscript(f"{dp:.1f}")
         else:
             dot, pct = "⚪️", to_subscript("0.0")
 
-        irt_display = f"<code>{toman_val:,.0f}</code>" if toman_val >= 10 else (f"<code>{toman_val:,.2f}</code>" if toman_val > 0 else "—")
-        is_long = (toman_val >= 10_000_000)
-        gap_mid = "\u2002\u200a" if code == "Gold18" else ("\u2002\u2006" if is_long else "\u2002\u2002")
-        pre_toman = "\u200a" if is_long else "\u2006"
-        irt_sep = "\u200a" if is_long else "\u2009"
-        ltr_mark = "\u200e"
-        lines.append(f"{flag}{linked_label}{g1}{rate_part}{gap_mid}{dot}{pct}{pre_toman}{ltr_mark}تومن{irt_sep}{ltr_mark}{irt_display}")
+        irt_raw = f"{toman_val:,.0f}" if toman_val >= 10 else (f"{toman_val:,.2f}" if toman_val > 0 else "—")
+        irt_html = f"<code>{irt_raw}</code>" if irt_raw != "—" else "—"
+
+        w_left = text_width(left_label)
+        w_rate = text_width(rate_raw)
+        w_irt = text_width(irt_raw)
+
+        g1 = pad_units(max(1.0, (7.2 - w_left) * 3.0))
+        target_dot_col = 14.5 if item_type == "gold" else 17.8
+        used_left = max(7.2, w_left) + w_rate
+        g2 = pad_units(max(1.5, (target_dot_col - used_left) * 3.0))
+
+        target_irt_col = 11.2 if item_type == "gold" else 7.8
+        g3 = pad_units(max(2.0, (target_irt_col - w_irt) * 3.0))
+
+        lines.append(f"{flag}{linked_label}{g1}{rate_html}{g2}{dot}{pct}{g3}{ltr}تومن\u2009{ltr}{irt_html}")
 
     return "\n".join(lines), saved_prices
 
