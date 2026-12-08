@@ -38,10 +38,8 @@ module.exports = async function handler(req, res) {
   const P = "https" + "://";
   const URLS = {
     kraken: P + "api.kraken" + ".com/0/public/OHLC",
-    okx: P + "www.okx" + ".com/api/v5/market/candles",
     gate: P + "api.gateio" + ".ws/api/v4/spot/candlesticks",
-    cc: P + "min-api.cryptocompare" + ".com/data/v2/histoday",
-    fx: P + "api.frankfurter" + ".app/latest"
+    cc: P + "min-api.cryptocompare" + ".com/data/v2/histoday"
   };
 
   if (sym === "SLVON" || sym === "COPXON" || sym === "USOON") {
@@ -65,20 +63,67 @@ module.exports = async function handler(req, res) {
         }));
         if (minTime > 0) {
           const flt = candles.filter(c => c.time >= minTime);
-          if (flt.length >= 12) candles = flt;
+          if (flt.length >= 10) candles = flt;
         }
-        if (candles.length >= 12) {
-          return res.status(200).json({ symbol: sym, mode: "candle", candles });
-        }
+        return res.status(200).json({ symbol: sym, mode: "candle", candles });
       }
     } catch (e) {}
   }
 
-  const krakenMap = {
-    XMR: "XXMRZUSD",
-    GRAM: "TONUSD"
+  const gateMap = {
+    BTC: "BTC_USDT", ETH: "ETH_USDT", XRP: "XRP_USDT", SOL: "SOL_USDT",
+    PAXG: "PAXG_USDT", GRAM: "TON_USDT", DOGE: "DOGE_USDT", AVAX: "AVAX_USDT",
+    SHIB: "SHIB_USDT", LINK: "LINK_USDT", BNB: "BNB_USDT", TRX: "TRX_USDT",
+    ADA: "ADA_USDT", ZEC: "ZEC_USDT", SUI: "SUI_USDT", LTC: "LTC_USDT", NOT: "NOT_USDT"
   };
 
+  if ((range === "3Y" || range === "ALL") && gateMap[sym]) {
+    try {
+      const pair = gateMap[sym];
+      const p1 = fetch(`${URLS.gate}?currency_pair=${pair}&interval=1d&limit=1000`).then(r => r.json()).catch(() => []);
+      const r1 = await p1;
+      if (Array.isArray(r1) && r1.length > 0) {
+        let allRows = r1;
+        if (range === "ALL" && r1.length >= 950) {
+          const t1 = Number(r1[0][0]) - 86400;
+          const r2 = await fetch(`${URLS.gate}?currency_pair=${pair}&interval=1d&limit=1000&to=${t1}`).then(r => r.json()).catch(() => []);
+          if (Array.isArray(r2) && r2.length > 0) {
+            allRows = [...r2, ...allRows];
+            if (r2.length >= 950) {
+              const t2 = Number(r2[0][0]) - 86400;
+              const r3 = await fetch(`${URLS.gate}?currency_pair=${pair}&interval=1d&limit=1000&to=${t2}`).then(r => r.json()).catch(() => []);
+              if (Array.isArray(r3) && r3.length > 0) allRows = [...r3, ...allRows];
+            }
+          }
+        }
+        let candles = allRows.map(c => ({
+          time: Number(c[0]),
+          open: parseFloat(c[5]),
+          high: parseFloat(c[3]),
+          low: parseFloat(c[4]),
+          close: parseFloat(c[2])
+        })).filter(c => c.close > 0);
+        if (range === "3Y" && candles.length > 1095) candles = candles.slice(-1095);
+        if (candles.length > 1200) {
+          const step = Math.ceil(candles.length / 900);
+          const merged = [];
+          for (let i = 0; i < candles.length; i += step) {
+            const sl = candles.slice(i, i + step);
+            merged.push({
+              time: sl[0].time,
+              open: sl[0].open,
+              high: Math.max(...sl.map(x => x.high)),
+              low: Math.min(...sl.map(x => x.low)),
+              close: sl[sl.length - 1].close
+            });
+          }
+          candles = merged;
+        }
+        return res.status(200).json({ symbol: sym, mode: "candle", candles });
+      }
+    } catch (e) {}
+  }
+  const krakenMap = { XMR: "XXMRZUSD", GRAM: "TONUSD" };
   if (krakenMap[sym]) {
     try {
       const kIv = { "1H": 5, "3H": 15, "1D": 15, "1W": 60, "1M": 240, "3M": 1440, "6M": 1440, "1Y": 1440, "3Y": 10080, "ALL": 21600 };
@@ -95,69 +140,7 @@ module.exports = async function handler(req, res) {
         })).filter(c => c.close > 0);
         if (minTime > 0) {
           const flt = candles.filter(c => c.time >= minTime);
-          if (flt.length >= 12) candles = flt;
-        }
-        if (candles.length >= 12) {
-          return res.status(200).json({ symbol: sym, mode: "candle", candles });
-        }
-      }
-    } catch (e) {}
-  }
-
-  const gateMap = {
-    BTC: "BTC_USDT", ETH: "ETH_USDT", XRP: "XRP_USDT", SOL: "SOL_USDT",
-    PAXG: "PAXG_USDT", GRAM: "TON_USDT", DOGE: "DOGE_USDT", AVAX: "AVAX_USDT",
-    SHIB: "SHIB_USDT", LINK: "LINK_USDT", BNB: "BNB_USDT", TRX: "TRX_USDT",
-    ADA: "ADA_USDT", ZEC: "ZEC_USDT", SUI: "SUI_USDT", LTC: "LTC_USDT", NOT: "NOT_USDT"
-  };
-
-  const ccSymMap = {
-    BTC: "BTC", ETH: "ETH", XRP: "XRP", SOL: "SOL", PAXG: "PAXG",
-    GRAM: "TON", DOGE: "DOGE", AVAX: "AVAX", SHIB: "SHIB", LINK: "LINK",
-    XMR: "XMR", BNB: "BNB", TRX: "TRX", ADA: "ADA", ZEC: "ZEC",
-    SUI: "SUI", LTC: "LTC", NOT: "NOT"
-  };
-  if ((range === "ALL" || range === "3Y") && ccSymMap[sym]) {
-    try {
-      const fSym = ccSymMap[sym];
-      const lim = range === "3Y" ? 1150 : 2000;
-      const baseUrl = `${URLS.cc}?fsym=${fSym}&tsym=USD&limit=${lim}`;
-      const r1 = await fetch(baseUrl);
-      const d1 = await r1.json();
-      let list1 = (d1?.Data?.Data || []).filter(c => c.close > 0);
-
-      if (range === "ALL" && list1.length >= 1900) {
-        const firstTs = list1[0].time - 86400;
-        const r2 = await fetch(`${baseUrl}&toTs=${firstTs}`);
-        const d2 = await r2.json();
-        const list2 = (d2?.Data?.Data || []).filter(c => c.close > 0);
-        if (list2.length >= 1900) {
-          const olderTs = list2[0].time - 86400;
-          const r3 = await fetch(`${baseUrl}&toTs=${olderTs}`);
-          const d3 = await r3.json();
-          const list3 = (d3?.Data?.Data || []).filter(c => c.close > 0);
-          list1 = [...list3, ...list2, ...list1];
-        } else {
-          list1 = [...list2, ...list1];
-        }
-      }
-
-      if (list1.length >= 12) {
-        if (minTime > 0) {
-          const flt = list1.filter(c => c.time >= minTime);
-          if (flt.length >= 12) list1 = flt;
-        }
-        const step = list1.length > 1500 ? Math.ceil(list1.length / 1000) : 1;
-        const candles = [];
-        for (let i = 0; i < list1.length; i += step) {
-          const slice = list1.slice(i, i + step);
-          candles.push({
-            time: slice[0].time,
-            open: slice[0].open,
-            high: Math.max(...slice.map(x => x.high)),
-            low: Math.min(...slice.map(x => x.low)),
-            close: slice[slice.length - 1].close
-          });
+          if (flt.length >= 10) candles = flt;
         }
         return res.status(200).json({ symbol: sym, mode: "candle", candles });
       }
@@ -165,21 +148,19 @@ module.exports = async function handler(req, res) {
   }
 
   const gateCfg = {
-    "1H": { tf: "5m", lim: 20 },
-    "3H": { tf: "5m", lim: 45 },
-    "1D": { tf: "15m", lim: 105 },
-    "1W": { tf: "1h", lim: 180 },
-    "1M": { tf: "4h", lim: 195 },
-    "3M": { tf: "8h", lim: 290 },
-    "6M": { tf: "1d", lim: 195 },
-    "1Y": { tf: "1d", lim: 380 },
-    "3Y": { tf: "1d", lim: 1000 },
-    "ALL": { tf: "1d", lim: 1000 }
+    "1H": { tf: "5m", lim: 16 },
+    "3H": { tf: "5m", lim: 42 },
+    "1D": { tf: "15m", lim: 100 },
+    "1W": { tf: "1h", lim: 175 },
+    "1M": { tf: "4h", lim: 192 },
+    "3M": { tf: "8h", lim: 285 },
+    "6M": { tf: "1d", lim: 190 },
+    "1Y": { tf: "1d", lim: 375 }
   };
 
-  if (gateMap[sym]) {
+  if (gateMap[sym] && gateCfg[range]) {
     try {
-      const cfg = gateCfg[range] || gateCfg["1D"];
+      const cfg = gateCfg[range];
       const gr = await fetch(`${URLS.gate}?currency_pair=${gateMap[sym]}&interval=${cfg.tf}&limit=${cfg.lim}`);
       const rows = await gr.json();
       if (Array.isArray(rows) && rows.length > 0) {
@@ -192,7 +173,7 @@ module.exports = async function handler(req, res) {
         }));
         if (minTime > 0) {
           const filtered = candles.filter(c => c.time >= minTime);
-          if (filtered.length >= 12) candles = filtered;
+          if (filtered.length >= 10) candles = filtered;
         }
         return res.status(200).json({ symbol: sym, mode: "candle", candles });
       }
@@ -231,8 +212,19 @@ module.exports = async function handler(req, res) {
     let timeFilter = (minTime > 0 && range !== "3Y" && range !== "ALL") ? `&time=gte.${minTime}` : "";
     let rows = await fetchAllPages(dbTf, timeFilter);
 
-    if ((!Array.isArray(rows) || rows.length < 25) && dbTf !== "1D") {
-      const fbLim = range === "1M" ? 65 : (range === "1W" ? 35 : 25);
+    if (Array.isArray(rows) && rows.length > 15 && dbTf !== "1D") {
+      const moved = [];
+      for (let i = 0; i < rows.length; i++) {
+        if (i === 0 || i === rows.length - 1 || rows[i].close !== rows[i - 1].close || rows[i].open !== rows[i].close) {
+          moved.push(rows[i]);
+        }
+      }
+      if (moved.length >= 12) rows = moved;
+    }
+
+    if ((!Array.isArray(rows) || rows.length < 18) && dbTf !== "1D") {
+      const dayCountMap = { "1H": 14, "3H": 20, "1D": 28, "1W": 36, "1M": 55 };
+      const fbLim = dayCountMap[range] || 30;
       const fallbackUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(querySym)}&timeframe=eq.1D&order=time.desc&limit=${fbLim}`;
       const fr = await fetch(fallbackUrl, { headers: { apikey: sbKey } });
       rows = await fr.json();
