@@ -327,7 +327,7 @@
         applyHeader(sym);
         allCandles = d.candles || [];
         offset = 0; hoverIdx = -1;
-        viewCount = rng === "ALL" ? Math.min(allCandles.length, 150) : allCandles.length;
+        viewCount = allCandles.length;
         if (!allCandles.length) { document.getElementById("msg").innerText = `No ${rng} data yet`; draw(); return; }
         const lastC = allCandles[allCandles.length - 1];
         document.getElementById("prc").innerText = fmtPrice(lastC.close);
