@@ -31,14 +31,21 @@
     #prc-box { display: flex; align-items: center; gap: 6px; }
     #live-dot { width: 7px; height: 7px; border-radius: 50%; background: #26a69a; box-shadow: 0 0 6px #26a69a; }
     #prc { font-size: 15px; font-weight: 700; color: #26a69a; font-family: monospace; white-space: nowrap; }
+    .grad-text {
+      background: linear-gradient(90deg, #9945FF 0%, #14F195 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
     #tf-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 6px;
+      padding: 6px 8px;
       background: #0f131a;
       border-bottom: 1px solid #1a1f2b;
-      gap: 2px;
+      gap: 3px;
     }
     .tf-btn {
       flex: 1;
@@ -47,7 +54,7 @@
       border: 1px solid #252a37;
       padding: 5px 0;
       border-radius: 5px;
-      font-size: 9.5px;
+      font-size: 10px;
       font-weight: 600;
       text-align: center;
       cursor: pointer;
@@ -92,7 +99,6 @@
   </div>
   <div id="tf-bar">
     <button class="tf-btn" data-tf="1H">1H</button>
-    <button class="tf-btn" data-tf="3H">3H</button>
     <button class="tf-btn active" data-tf="1D">1D</button>
     <button class="tf-btn" data-tf="1W">1W</button>
     <button class="tf-btn" data-tf="1M">1M</button>
@@ -117,12 +123,12 @@
       BTC: { title: "Bitcoin/USDT", icon: `${ICO_REPO}/btc.svg`, ws: "BTC_USDT", color: "#f7931a", titleColor: "#f7931a" },
       ETH: { title: "Ethereum/USDT", icon: `${ICO_REPO}/eth.svg`, ws: "ETH_USDT", color: "#7886d8", titleColor: "#7886d8" },
       XRP: { title: "XRP/USDT", icon: `${ICO_REPO}/xrp.svg`, ws: "XRP_USDT", color: "#ffffff", titleColor: "#ffffff" },
-      SOL: { title: "Solana/USDT", icon: `${ICO_REPO}/sol.svg`, ws: "SOL_USDT", color: "#14f195", titleColor: "#14f195" },
-      PAXG: { title: "PAX Gold/USDT", icon: "/ico/paxg.svg", ws: "PAXG_USDT", color: "#ffd700", titleColor: "#ffd700" },
+      SOL: { title: "Solana/USDT", icon: `${ICO_REPO}/sol.svg`, ws: "SOL_USDT", color: "#14f195", grad: true },
+      PAXG: { title: "PAX Gold/USDT", icon: `${ICO_REPO}/paxg.svg`, ws: "PAXG_USDT", color: "#ffd700", titleColor: "#ffd700" },
       SLVON: { title: "Ondo Silver (SLVON)/USD", icon: "/ico/slvon.svg", color: "#e2e8f0", titleColor: "#e2e8f0" },
       COPXON: { title: "Ondo Copper (COPXON)/USD", icon: "/ico/copxon.svg", color: "#b87333", titleColor: "#b87333" },
       USOON: { title: "Ondo US Oil (USOON)/USD", icon: "/ico/usoon.svg", color: "#94a3b8", titleColor: "#94a3b8" },
-      GRAM: { title: "Gram (TON)/USDT", icon: "/ico/gram.svg", ws: "TON_USDT", color: "#29a9ea", titleColor: "#29a9ea" },
+      GRAM: { title: "Gram (TON)/USDT", icon: `${ICO_REPO}/gram.svg`, ws: "TON_USDT", color: "#29a9ea", titleColor: "#29a9ea" },
       DOGE: { title: "Dogecoin/USDT", icon: `${ICO_REPO}/doge.svg`, ws: "DOGE_USDT", color: "#c2a633", titleColor: "#c2a633" },
       AVAX: { title: "Avalanche/USDT", icon: `${ICO_REPO}/avax.svg`, ws: "AVAX_USDT", color: "#e84142", titleColor: "#e84142" },
       SHIB: { title: "Shiba Inu/USDT", icon: `${ICO_REPO}/shib.svg`, ws: "SHIB_USDT", color: "#ffa409", titleColor: "#ffa409" },
@@ -175,8 +181,17 @@
       const prcBox = document.getElementById("prc-box");
       const img = document.getElementById("coin-icon");
       const symEl = document.getElementById("sym");
+      const prcEl = document.getElementById("prc");
       symEl.innerText = m.title;
-      symEl.style.color = m.titleColor || "#ffffff";
+      symEl.classList.toggle("grad-text", Boolean(m.grad));
+      prcEl.classList.toggle("grad-text", Boolean(m.grad));
+      if (!m.grad) {
+        symEl.style.color = m.titleColor || "#ffffff";
+        prcEl.style.color = m.color || "#2962ff";
+      } else {
+        symEl.style.color = "";
+        prcEl.style.color = "";
+      }
       box.classList.toggle("rtl", Boolean(m.rtl));
       if (m.rtl) { top.insertBefore(prcBox, box); } else { top.insertBefore(box, prcBox); }
       if (m.icon) {
@@ -187,7 +202,6 @@
         img.style.display = "none";
       }
       const brand = m.color || "#2962ff";
-      document.getElementById("prc").style.color = brand;
       document.getElementById("live-dot").style.background = brand;
       document.getElementById("live-dot").style.boxShadow = `0 0 6px ${brand}`;
     }
@@ -232,13 +246,14 @@
       const y = String(d.getFullYear()).slice(-2), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
       const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
       if (full) return `${d.getFullYear()}/${m}/${day} ${hh}:${mm}`;
-      return (currentRange === "1H" || currentRange === "3H" || currentRange === "1D" || currentRange === "1W") ? `${m}/${day} ${hh}:${mm}` : `${y}/${m}/${day}`;
+      return (currentRange === "1H" || currentRange === "1D" || currentRange === "1W") ? `${m}/${day} ${hh}:${mm}` : `${y}/${m}/${day}`;
     }
 
     function updateBar(c) {
       document.getElementById("ohlc").innerText = `O:${fmtPrice(c.open)} H:${fmtPrice(c.high)} L:${fmtPrice(c.low)} C:${fmtPrice(c.close)}`;
       document.getElementById("dt-lbl").innerText = fmtDate(c.time, true);
     }
+
     function draw() {
       const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
       cv.width = w * dpr; cv.height = h * dpr; ctx.scale(dpr, dpr);
@@ -284,7 +299,7 @@
       const isUp = lastC.close >= prevC.close;
       const badgeColor = isUp ? "#26a69a" : "#ef5350";
 
-      const bodyW = Math.min(2.3, Math.max(1.2, step * 0.58));
+      const bodyW = Math.min(2.3, Math.max(1.1, step * 0.58));
       ctx.lineWidth = 1;
       for (let i = 0; i < visible.length; i++) {
         const c = visible[i], x = i * step + step / 2;
