@@ -42,10 +42,10 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 8px;
+      padding: 6px 6px;
       background: #0f131a;
       border-bottom: 1px solid #1a1f2b;
-      gap: 3px;
+      gap: 2px;
     }
     .tf-btn {
       flex: 1;
@@ -54,7 +54,7 @@
       border: 1px solid #252a37;
       padding: 5px 0;
       border-radius: 5px;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 600;
       text-align: center;
       cursor: pointer;
@@ -99,6 +99,7 @@
   </div>
   <div id="tf-bar">
     <button class="tf-btn" data-tf="1H">1H</button>
+    <button class="tf-btn" data-tf="3H">3H</button>
     <button class="tf-btn active" data-tf="1D">1D</button>
     <button class="tf-btn" data-tf="1W">1W</button>
     <button class="tf-btn" data-tf="1M">1M</button>
@@ -168,6 +169,7 @@
       Mithqal: { title: "یک مثقال طلای آب‌شده", rtl: true, icon: "/ico/mithqal.webp", color: "#ffd700", titleColor: "#ffd700" },
       Gold18: { title: "یک گرم طلای ۱۸ عیار", rtl: true, icon: "/ico/gold18.webp", color: "#ffd700", titleColor: "#ffd700" }
     };
+
     let param = new URLSearchParams(location.search).get("tgWebAppStartParam") || "BTC";
     let currentSym = "BTC", currentRange = "1D", allCandles = [], viewCount = 100, offset = 0, hoverIdx = -1;
     let pinchStartDist = 0, pinchStartCount = 100, dragStartX = 0, dragStartOffset = 0, wsConn = null;
@@ -246,7 +248,7 @@
       const y = String(d.getFullYear()).slice(-2), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
       const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
       if (full) return `${d.getFullYear()}/${m}/${day} ${hh}:${mm}`;
-      return (currentRange === "1H" || currentRange === "1D" || currentRange === "1W") ? `${m}/${day} ${hh}:${mm}` : `${y}/${m}/${day}`;
+      return (currentRange === "1H" || currentRange === "3H" || currentRange === "1D" || currentRange === "1W") ? `${m}/${day} ${hh}:${mm}` : `${y}/${m}/${day}`;
     }
 
     function updateBar(c) {
