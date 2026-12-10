@@ -12,6 +12,14 @@ if SUPABASE_URL.endswith("/rest/v1"):
 
 YEAR_2010_TS = 1262304000
 
+PROTO = "https" + "://"
+CC_HOST = "min-api.cryptocompare" + ".com"
+CC_PATH = "/data/v2/histoday?fsym="
+YH_HOST = "query2.finance.yahoo" + ".com"
+YH_PATH = "/v8/finance/chart/"
+TGJU_HOST = "api.tgju" + ".org"
+TGJU_PATH = "/v1/market/indicator/summary-table-data/"
+
 CRYPTO_LIST = [
     ("BTC", "BTC", 1279324800),
     ("LTC", "LTC", 1318032000),
@@ -126,7 +134,7 @@ def seed_cryptos():
         cursor = now_ts
         all_rows = []
         for page in range(5):
-            url = f"https://cryptocompare.com{cc_sym}&tsym=USD&limit=2000&toTs={cursor}"
+            url = f"{PROTO}{CC_HOST}{CC_PATH}{cc_sym}&tsym=USD&limit=2000&toTs={cursor}"
             try:
                 d = get_json(url)
                 raw = d.get("Data", {}).get("Data", [])
@@ -168,7 +176,7 @@ def seed_cryptos():
 def seed_commodities():
     print("\n--- PHASE 1B: SEEDING 3 COMMODITIES FROM 2010 ---", flush=True)
     for db_sym, yahoo_tk in COMMODITY_LIST:
-        url = f"https://yahoo.com{yahoo_tk}?interval=1d&range=max"
+        url = f"{PROTO}{YH_HOST}{YH_PATH}{yahoo_tk}?interval=1d&range=max"
         rows = []
         try:
             d = get_json(url)
@@ -210,7 +218,7 @@ def seed_commodities():
 def seed_tgju():
     print("\n--- PHASE 1C: SEEDING 27 IRAN FX, USDT & GOLD ITEMS ---", flush=True)
     for db_sym, slug, div_f in TGJU_LIST:
-        url = f"https://tgju.org{slug}?lang=fa&order_dir=asc&length=10000"
+        url = f"{PROTO}{TGJU_HOST}{TGJU_PATH}{slug}?lang=fa&order_dir=asc&length=10000"
         rows = []
         try:
             d = get_json(url)
