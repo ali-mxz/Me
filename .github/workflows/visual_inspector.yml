@@ -1,0 +1,20 @@
+name: Visual & 480-Chart Inspector
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect-charts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Playwright
+        run: |
+          pip install playwright
+          playwright install chromium
+      - name: Run 480-Case Chart & Visual Inspector
+        run: python visual_inspector.py
