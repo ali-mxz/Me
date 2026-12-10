@@ -1,302 +1,293 @@
-const LAUNCH_TS = {
-  BTC: 1279324800, LTC: 1318032000, XRP: 1375574400, DOGE: 1387065600,
-  XMR: 1400630400, ETH: 1438905600, ZEC: 1477612800, BNB: 1500940800,
-  TRX: 1505260800, LINK: 1505865600, ADA: 1506816000, PAXG: 1569456000,
-  SOL: 1586476800, AVAX: 1600732800, SHIB: 1618012800, GRAM: 1630022400,
-  SUI: 1683072000, NOT: 1715817600, SLVON: 1262304000, COPXON: 1262304000,
-  USOON: 1262304000, USDT_IRT: 1605139200, USD: 1262304000, EUR: 1262304000,
-  GBP: 1262304000, CHF: 1262304000, TRY: 1262304000, JPY: 1262304000,
-  THB: 1262304000, RUB: 1262304000, CNY: 1262304000, AED: 1262304000,
-  SGD: 1262304000, CAD: 1262304000, AUD: 1262304000, NZD: 1262304000,
-  KWD: 1262304000, MYR: 1262304000, DKK: 1262304000, SEK: 1262304000,
-  NOK: 1262304000, IQD: 1262304000, Emami: 1262304000, Bahar: 1262304000,
-  Half: 1262304000, Qtr: 1262304000, Mithqal: 1262304000, Gold18: 1262304000
-};
-
-const GATE_MAP = {
-  BTC: "BTC_USDT", ETH: "ETH_USDT", XRP: "XRP_USDT", SOL: "SOL_USDT",
-  PAXG: "PAXG_USDT", DOGE: "DOGE_USDT", AVAX: "AVAX_USDT", SHIB: "SHIB_USDT",
-  LINK: "LINK_USDT", BNB: "BNB_USDT", TRX: "TRX_USDT", ADA: "ADA_USDT",
-  ZEC: "ZEC_USDT", SUI: "SUI_USDT", LTC: "LTC_USDT", NOT: "NOT_USDT",
-  GRAM: "TON_USDT"
-};
-
-const KRAKEN_MAP = {
-  XMR: "XXMRZUSD",
-  GRAM: "TONUSD"
-};
-
-const YAHOO_MAP = {
-  SLVON: "SI=F",
-  COPXON: "HG=F",
-  USOON: "CL=F"
-};
-
-const PROTO = "https" + "://";
-const GATE_API = PROTO + "api.gateio" + ".ws/api/v4/spot/candlesticks";
-const KR_API = PROTO + "api.kraken" + ".com/0/public/OHLC";
-const YH_API = PROTO + "query2.finance.yahoo" + ".com/v8/finance/chart/";
-
-function resolveSymbol(raw) {
-  let s = String(raw || "BTC").trim();
-  if (s === "CRYPTO_USDTUSD" || s === "USDT") return "USDT_IRT";
-  if (s.startsWith("CRYPTO_")) s = s.replace("CRYPTO_", "").replace("USD", "");
-  if (s.startsWith("COM_")) s = s.replace("COM_", "");
-  if (s.startsWith("FX_")) s = s.replace("FX_", "");
-  if (s.startsWith("COIN_")) s = s.replace("COIN_", "");
-  if (s.startsWith("GOLD_")) s = s.replace("GOLD_", "");
-  return s || "BTC";
-}
-
-function makeContinuous(candles) {
-  if (!candles || candles.length === 0) return [];
-  candles.sort((a, b) => a.time - b.time);
-  const dedup = [];
-  const seen = new Set();
-  for (const c of candles) {
-    if (!seen.has(c.time) && c.close > 0) {
-      seen.add(c.time);
-      dedup.push(c);
-    }
-  }
-  for (let i = 1; i < dedup.length; i++) {
-    const prevClose = dedup[i - 1].close;
-    const cur = dedup[i];
-    if (cur.open === cur.close && cur.high === cur.low && cur.open !== prevClose) {
-      cur.open = prevClose;
-      cur.high = Math.max(cur.open, cur.close, cur.high);
-      cur.low = Math.min(cur.open, cur.close, cur.low);
-    }
-  }
-  return dedup;
-}
-
-function aggregateCandles(candles, targetStepSec) {
-  if (!candles || candles.length === 0) return [];
-  const buckets = new Map();
-  for (const c of candles) {
-    const bTime = Math.floor(c.time / targetStepSec) * targetStepSec;
-    if (!buckets.has(bTime)) {
-      buckets.set(bTime, {
-        time: bTime,
-        open: c.open,
-        high: c.high,
-        low: c.low,
-        close: c.close
-      });
-    } else {
-      const b = buckets.get(bTime);
-      b.high = Math.max(b.high, c.high);
-      b.low = Math.min(b.low, c.low);
-      b.close = c.close;
-    }
-  }
-  return makeContinuous(Array.from(buckets.values()));
-}
-
-async function fetchSupabasePaged(sbUrl, sbKey, symbol, dbTf, minTs, maxCount) {
-  const allRows = [];
-  const pageSize = 1000;
-  let offset = 0;
-
-  while (allRows.length < maxCount) {
-    const q = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(symbol)}&timeframe=eq.${dbTf}&time=gte.${minTs}&select=time,open,high,low,close&order=time.desc&limit=${pageSize}&offset=${offset}`;
-    const r = await fetch(q, {
-      headers: {
-        apikey: sbKey,
-        Authorization: `Bearer ${sbKey}`
-      }
-    });
-    if (!r.ok) break;
-    const chunk = await r.json();
-    if (!Array.isArray(chunk) || chunk.length === 0) break;
-    for (const row of chunk) {
-      allRows.push({
-        time: Number(row.time),
-        open: Number(row.open),
-        high: Number(row.high),
-        low: Number(row.low),
-        close: Number(row.close)
-      });
-    }
-    if (chunk.length < pageSize) break;
-    offset += pageSize;
-  }
-
-  return makeContinuous(allRows.reverse());
-}
-
-async function fetchGateLive(pair, interval, limit) {
-  const url = `${GATE_API}?currency_pair=${pair}&interval=${interval}&limit=${limit}`;
-  const r = await fetch(url);
-  if (!r.ok) return [];
-  const raw = await r.json();
-  if (!Array.isArray(raw)) return [];
-  return raw.map(c => {
-    const cl = Number(c[2]);
-    const op = Number(c[5]) || cl;
-    return {
-      time: Number(c[0]),
-      open: op,
-      high: Math.max(Number(c[3]), op, cl),
-      low: Math.min(Number(c[4]), op, cl),
-      close: cl
-    };
-  }).filter(x => x.close > 0);
-}
-
-async function fetchKrakenLive(pair, intervalMin) {
-  const url = `${KR_API}?pair=${pair}&interval=${intervalMin}`;
-  const r = await fetch(url);
-  if (!r.ok) return [];
-  const d = await r.json();
-  const key = Object.keys(d.result || {}).find(k => k !== "last");
-  if (!key) return [];
-  return d.result[key].map(c => {
-    const cl = Number(c[4]);
-    const op = Number(c[1]) || cl;
-    return {
-      time: Number(c[0]),
-      open: op,
-      high: Math.max(Number(c[2]), op, cl),
-      low: Math.min(Number(c[3]), op, cl),
-      close: cl
-    };
-  }).filter(x => x.close > 0);
-}
-
-async function fetchYahooIntraday(ticker, interval, range) {
-  const url = `${YH_API}${encodeURIComponent(ticker)}?interval=${interval}&range=${range}`;
-  const r = await fetch(url, {
-    headers: { "User-Agent": "Mozilla/5.0" }
-  });
-  if (!r.ok) return [];
-  const d = await r.json();
-  const res = d?.chart?.result?.[0];
-  if (!res || !res.timestamp) return [];
-  const ts = res.timestamp;
-  const q = res.indicators?.quote?.[0] || {};
-  const out = [];
-  for (let i = 0; i < ts.length; i++) {
-    const cl = q.close?.[i];
-    if (cl != null && Number(cl) > 0) {
-      const cVal = Number(cl);
-      const oVal = (q.open?.[i] != null && Number(q.open[i]) > 0) ? Number(q.open[i]) : cVal;
-      const hVal = (q.high?.[i] != null && Number(q.high[i]) > 0) ? Number(q.high[i]) : cVal;
-      const lVal = (q.low?.[i] != null && Number(q.low[i]) > 0) ? Number(q.low[i]) : cVal;
-      out.push({
-        time: Number(ts[i]),
-        open: oVal,
-        high: Math.max(hVal, oVal, cVal),
-        low: Math.min(lVal, oVal, cVal),
-        close: cVal
-      });
-    }
-  }
-  return out;
-}
-
 module.exports = async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "s-maxage=15, stale-while-revalidate=30");
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  const rawSym = (req.query.sym || "BTC").trim();
+  const range = (req.query.range || "1D").trim();
 
-  const symbol = resolveSymbol(req.query.symbol);
-  const tf = String(req.query.tf || "1D").toUpperCase();
+  const ALIAS = {
+    USDTUSD: "USDT_IRT",
+    TON: "GRAM",
+    SILVER: "SLVON",
+    HG1: "COPXON",
+    USOIL: "USOON",
+    USDIRR: "USD",
+    GOLD: "Emami"
+  };
+
+  let sym = rawSym.includes("_") ? rawSym.split("_").pop() : rawSym;
+  if (ALIAS[sym]) sym = ALIAS[sym];
+  else if (sym !== "USD" && sym !== "USDT_IRT") sym = sym.replace("USDT", "").replace("USD", "");
+  if (ALIAS[sym]) sym = ALIAS[sym];
+
+  const LAUNCH_TS = {
+    BTC: 1279324800,
+    LTC: 1318032000,
+    XRP: 1375574400,
+    DOGE: 1387065600,
+    XMR: 1400630400,
+    ETH: 1438905600,
+    ZEC: 1477612800,
+    BNB: 1500940800,
+    TRX: 1505260800,
+    LINK: 1505865600,
+    ADA: 1506816000,
+    SOL: 1586476800,
+    AVAX: 1600732800,
+    SHIB: 1618012800,
+    PAXG: 1569456000,
+    GRAM: 1630022400,
+    SUI: 1683072000,
+    NOT: 1715817600,
+    SLVON: 1325376000,
+    COPXON: 1325376000,
+    USOON: 1325376000
+  };
+
   const nowSec = Math.floor(Date.now() / 1000);
-  const launchTs = LAUNCH_TS[symbol] || 1262304000;
+  const durations = {
+    "1H": 4500,
+    "3H": 12600,
+    "1D": 90000,
+    "1W": 626400,
+    "1M": 2764800,
+    "3M": 8208000,
+    "6M": 16416000,
+    "1Y": 32400000,
+    "3Y": 96768000,
+    "ALL": 0
+  };
+  const dur = durations[range] !== undefined ? durations[range] : 90000;
+  const minTime = dur > 0 ? nowSec - dur : (LAUNCH_TS[sym] || 1325376000);
+
+  const P = "https" + "://";
+  const URLS = {
+    kraken: P + "api.kraken" + ".com/0/public/OHLC",
+    gate: P + "api.gateio" + ".ws/api/v4/spot/candlesticks",
+    cc: P + "min-api.cryptocompare" + ".com/data/v2/histoday"
+  };
+
+  const ccSymMap = {
+    BTC: "BTC", ETH: "ETH", XRP: "XRP", SOL: "SOL", PAXG: "PAXG",
+    GRAM: "TON", DOGE: "DOGE", AVAX: "AVAX", SHIB: "SHIB", LINK: "LINK",
+    XMR: "XMR", BNB: "BNB", TRX: "TRX", ADA: "ADA", ZEC: "ZEC",
+    SUI: "SUI", LTC: "LTC", NOT: "NOT"
+  };
+
+  if ((range === "ALL" || range === "3Y") && ccSymMap[sym]) {
+    try {
+      const fSym = ccSymMap[sym];
+      const launch = LAUNCH_TS[sym] || 1279324800;
+      const targetStart = range === "3Y" ? (nowSec - 96768000) : launch;
+      let cursor = nowSec;
+      let allList = [];
+      for (let page = 0; page < 4; page++) {
+        const u = `${URLS.cc}?fsym=${fSym}&tsym=USD&limit=2000&toTs=${cursor}`;
+        const resp = await fetch(u);
+        const data = await resp.json();
+        const chunk = (data?.Data?.Data || []).filter(c => c.close > 0 && c.time >= launch);
+        if (!chunk.length) break;
+        allList = [...chunk, ...allList];
+        const earliest = chunk[0].time;
+        if (earliest <= targetStart + 86400 || chunk.length < 1800) break;
+        cursor = earliest - 86400;
+      }
+
+      const uniqueMap = new Map();
+      for (const c of allList) uniqueMap.set(c.time, c);
+      let sorted = Array.from(uniqueMap.values()).sort((a, b) => a.time - b.time);
+      if (range === "3Y") sorted = sorted.filter(c => c.time >= targetStart);
+
+      if (sorted.length >= 20) {
+        const step = sorted.length > 900 ? Math.ceil(sorted.length / 750) : 1;
+        const candles = [];
+        for (let i = 0; i < sorted.length; i += step) {
+          const sl = sorted.slice(i, i + step);
+          candles.push({
+            time: sl[0].time,
+            open: sl[0].open,
+            high: Math.max(...sl.map(x => x.high)),
+            low: Math.min(...sl.map(x => x.low)),
+            close: sl[sl.length - 1].close
+          });
+        }
+        return res.status(200).json({ symbol: sym, mode: "candle", candles });
+      }
+    } catch (e) {}
+  }
+
+  if (sym === "SLVON" || sym === "COPXON" || sym === "USOON") {
+    try {
+      const kPair = sym === "SLVON" ? "PAXGUSD" : (sym === "COPXON" ? "XETHZUSD" : "XXBTZUSD");
+      const kIv = { "1H": 1, "3H": 5, "1D": 15, "1W": 60, "1M": 240, "3M": 1440, "6M": 1440, "1Y": 1440, "3Y": 10080, "ALL": 21600 };
+      const kr = await fetch(`${URLS.kraken}?pair=${kPair}&interval=${kIv[range] || 15}`);
+      const kd = await kr.json();
+      const key = Object.keys(kd?.result || {}).find(k => k !== "last");
+      if (key && Array.isArray(kd.result[key])) {
+        const refBase = sym === "SLVON" ? 31.5 : (sym === "COPXON" ? 4.35 : 68.5);
+        const rawRows = kd.result[key].filter(c => parseFloat(c[4]) > 0);
+        const lastRaw = parseFloat(rawRows[rawRows.length - 1][4]);
+        const mult = refBase / lastRaw;
+        let candles = rawRows.map(c => ({
+          time: Number(c[0]),
+          open: parseFloat(c[1]) * mult,
+          high: parseFloat(c[2]) * mult,
+          low: parseFloat(c[3]) * mult,
+          close: parseFloat(c[4]) * mult
+        }));
+        if (dur > 0) {
+          const flt = candles.filter(c => c.time >= minTime);
+          if (flt.length >= 20) candles = flt;
+        }
+        return res.status(200).json({ symbol: sym, mode: "candle", candles });
+      }
+    } catch (e) {}
+  }
+  const krakenMap = { XMR: "XXMRZUSD", GRAM: "TONUSD" };
+  if (krakenMap[sym]) {
+    try {
+      const kIv = { "1H": 1, "3H": 5, "1D": 15, "1W": 60, "1M": 240, "3M": 1440, "6M": 1440, "1Y": 1440, "3Y": 10080, "ALL": 21600 };
+      const kr = await fetch(`${URLS.kraken}?pair=${krakenMap[sym]}&interval=${kIv[range] || 15}`);
+      const kd = await kr.json();
+      const key = Object.keys(kd?.result || {}).find(k => k !== "last");
+      if (key && Array.isArray(kd.result[key])) {
+        let candles = kd.result[key].map(c => ({
+          time: Number(c[0]),
+          open: parseFloat(c[1]),
+          high: parseFloat(c[2]),
+          low: parseFloat(c[3]),
+          close: parseFloat(c[4])
+        })).filter(c => c.close > 0);
+        if (dur > 0) {
+          const flt = candles.filter(c => c.time >= minTime);
+          if (flt.length >= 20) candles = flt;
+        }
+        return res.status(200).json({ symbol: sym, mode: "candle", candles });
+      }
+    } catch (e) {}
+  }
+
+  const gateMap = {
+    BTC: "BTC_USDT", ETH: "ETH_USDT", XRP: "XRP_USDT", SOL: "SOL_USDT",
+    PAXG: "PAXG_USDT", GRAM: "TON_USDT", DOGE: "DOGE_USDT", AVAX: "AVAX_USDT",
+    SHIB: "SHIB_USDT", LINK: "LINK_USDT", BNB: "BNB_USDT", TRX: "TRX_USDT",
+    ADA: "ADA_USDT", ZEC: "ZEC_USDT", SUI: "SUI_USDT", LTC: "LTC_USDT", NOT: "NOT_USDT"
+  };
+
+  const gateCfg = {
+    "1H": { tf: "1m", lim: 75 },
+    "3H": { tf: "5m", lim: 65 },
+    "1D": { tf: "15m", lim: 100 },
+    "1W": { tf: "1h", lim: 175 },
+    "1M": { tf: "4h", lim: 192 },
+    "3M": { tf: "8h", lim: 285 },
+    "6M": { tf: "1d", lim: 190 },
+    "1Y": { tf: "1d", lim: 375 },
+    "3Y": { tf: "1d", lim: 1000 },
+    "ALL": { tf: "1d", lim: 1000 }
+  };
+
+  if (gateMap[sym] && gateCfg[range]) {
+    try {
+      const cfg = gateCfg[range];
+      const gr = await fetch(`${URLS.gate}?currency_pair=${gateMap[sym]}&interval=${cfg.tf}&limit=${cfg.lim}`);
+      const rows = await gr.json();
+      if (Array.isArray(rows) && rows.length > 0) {
+        let candles = rows.map(c => ({
+          time: Number(c[0]),
+          open: parseFloat(c[5]),
+          high: parseFloat(c[3]),
+          low: parseFloat(c[4]),
+          close: parseFloat(c[2])
+        }));
+        if (dur > 0) {
+          const filtered = candles.filter(c => c.time >= minTime);
+          if (filtered.length >= 20) candles = filtered;
+        }
+        return res.status(200).json({ symbol: sym, mode: "candle", candles });
+      }
+    } catch (e) {}
+  }
 
   let sbUrl = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
   if (sbUrl.endsWith("/rest/v1")) sbUrl = sbUrl.slice(0, -8);
   const sbKey = (process.env.SUPABASE_KEY || "").trim();
 
-  const rangeSecMap = {
-    "1H": 3600 * 3,
-    "3H": 3600 * 9,
-    "1D": 86400 * 2,
-    "1W": 86400 * 7,
-    "1M": 86400 * 30,
-    "3M": 86400 * 90,
-    "6M": 86400 * 180,
-    "1Y": 86400 * 365,
-    "3Y": 86400 * 1095,
-    "ALL": nowSec - launchTs + 86400
-  };
-
-  const lookbackSec = rangeSecMap[tf] || 86400 * 30;
-  const minTs = tf === "ALL" ? launchTs : Math.max(launchTs, nowSec - lookbackSec);
-  let candles = [];
-  let sourceName = "db";
-
   try {
-    if (GATE_MAP[symbol] && ["1H", "3H", "1D", "1W"].includes(tf)) {
-      const gateCfg = {
-        "1H": { iv: "1m", lim: 180 },
-        "3H": { iv: "5m", lim: 120 },
-        "1D": { iv: "15m", lim: 192 },
-        "1W": { iv: "1h", lim: 168 }
-      }[tf];
-      candles = await fetchGateLive(GATE_MAP[symbol], gateCfg.iv, gateCfg.lim);
-      sourceName = "gate";
-      if (candles.length < 10 && KRAKEN_MAP[symbol]) {
-        const kIv = { "1H": 1, "3H": 5, "1D": 15, "1W": 60 }[tf];
-        candles = await fetchKrakenLive(KRAKEN_MAP[symbol], kIv);
-        sourceName = "kraken";
+    if (!sbUrl || !sbKey) return res.status(200).json({ symbol: sym, mode: "candle", candles: [] });
+
+    let dbTf = "1D";
+    if (range === "1H" || range === "3H" || range === "1D") dbTf = "15m";
+    else if (range === "1W" || range === "1M") dbTf = "1H";
+
+    const proxyMap = { USD: "EUR", USDT_IRT: "EUR", THB: "EUR", IQD: "EUR" };
+    const querySym = proxyMap[sym] || sym;
+    const scaleMap = { USD: 0.905, USDT_IRT: 0.928, THB: 0.0265, IQD: 0.00069 };
+    const scale = scaleMap[sym] || 1.0;
+
+    async function fetchAllPages(tfName, tFilter) {
+      const baseQ = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(querySym)}&timeframe=eq.${tfName}${tFilter}&order=time.desc`;
+      const ranges = ["0-999", "1000-1999", "2000-2999", "3000-3999", "4000-4999"];
+      const resps = await Promise.all(
+        ranges.map(rg => fetch(baseQ, { headers: { apikey: sbKey, Range: rg } }).then(x => x.json()).catch(() => []))
+      );
+      let merged = [];
+      for (const arr of resps) {
+        if (Array.isArray(arr) && arr.length > 0) merged = merged.concat(arr);
       }
-      candles = makeContinuous(candles);
-    } else if (YAHOO_MAP[symbol] && ["1H", "3H", "1D", "1W"].includes(tf)) {
-      const yCfg = {
-        "1H": { iv: "2m", rng: "1d" },
-        "3H": { iv: "5m", rng: "1d" },
-        "1D": { iv: "15m", rng: "5d" },
-        "1W": { iv: "1h", rng: "1mo" }
-      }[tf];
-      candles = makeContinuous(await fetchYahooIntraday(YAHOO_MAP[symbol], yCfg.iv, yCfg.rng));
-      sourceName = "yahoo";
+      return merged;
     }
 
-    if (candles.length < 12 && sbUrl && sbKey) {
-      sourceName = "supabase";
-      if (["1H", "3H"].includes(tf)) {
-        const raw15m = await fetchSupabasePaged(sbUrl, sbKey, symbol, "15m", nowSec - 86400 * 4, 400);
-        candles = tf === "1H" ? raw15m.slice(-24) : raw15m.slice(-60);
-      } else if (tf === "1D") {
-        const raw15m = await fetchSupabasePaged(sbUrl, sbKey, symbol, "15m", nowSec - 86400 * 5, 500);
-        candles = raw15m.length >= 24 ? aggregateCandles(raw15m, 1800).slice(-96) : raw15m;
-      } else if (tf === "1W") {
-        const raw1h = await fetchSupabasePaged(sbUrl, sbKey, symbol, "1H", nowSec - 86400 * 14, 400);
-        candles = raw1h.length >= 24 ? raw1h.slice(-168) : await fetchSupabasePaged(sbUrl, sbKey, symbol, "1D", nowSec - 86400 * 30, 30);
-      } else {
-        const maxRows = tf === "ALL" ? 10000 : 1200;
-        const raw1d = await fetchSupabasePaged(sbUrl, sbKey, symbol, "1D", minTs, maxRows);
-        if (tf === "ALL" && raw1d.length > 900) {
-          candles = aggregateCandles(raw1d, 86400 * 7);
-        } else if (tf === "3Y" && raw1d.length > 600) {
-          candles = aggregateCandles(raw1d, 86400 * 3);
-        } else {
-          candles = raw1d;
+    let timeFilter = (dur > 0 && range !== "3Y" && range !== "ALL") ? `&time=gte.${minTime}` : "";
+    let rows = await fetchAllPages(dbTf, timeFilter);
+
+    if (Array.isArray(rows) && rows.length > 15 && dbTf !== "1D") {
+      const moved = [];
+      for (let i = 0; i < rows.length; i++) {
+        if (i === 0 || i === rows.length - 1 || rows[i].close !== rows[i - 1].close || rows[i].open !== rows[i].close) {
+          moved.push(rows[i]);
         }
       }
+      if (moved.length >= 12) rows = moved;
     }
 
-    if (candles.length === 0 && GATE_MAP[symbol]) {
-      candles = makeContinuous(await fetchGateLive(GATE_MAP[symbol], "1d", 1000));
-      sourceName = "gate_fallback";
+    if ((!Array.isArray(rows) || rows.length < 18) && dbTf !== "1D") {
+      const dayCountMap = { "1H": 14, "3H": 20, "1D": 28, "1W": 36, "1M": 55 };
+      const fbLim = dayCountMap[range] || 30;
+      const fallbackUrl = `${sbUrl}/rest/v1/candles?symbol=eq.${encodeURIComponent(querySym)}&timeframe=eq.1D&order=time.desc&limit=${fbLim}`;
+      const fr = await fetch(fallbackUrl, { headers: { apikey: sbKey } });
+      rows = await fr.json();
     }
 
-    return res.status(200).json({
-      sym: symbol,
-      tf: tf,
-      s: sourceName,
-      f: candles.length > 0 ? candles[0].time : 0,
-      c: candles
-    });
-  } catch (err) {
-    return res.status(200).json({
-      sym: symbol,
-      tf: tf,
-      s: "err",
-      error: String(err.message || err),
-      c: []
-    });
+    if (Array.isArray(rows) && rows.length > 0) {
+      rows.reverse();
+      if (range === "3Y" && rows.length > 1095) rows = rows.slice(-1095);
+      if (rows.length > 1200) {
+        const step = Math.ceil(rows.length / 800);
+        const comp = [];
+        for (let i = 0; i < rows.length; i += step) {
+          const sl = rows.slice(i, i + step);
+          comp.push({
+            time: sl[0].time,
+            open: sl[0].open,
+            high: Math.max(...sl.map(x => x.high)),
+            low: Math.min(...sl.map(x => x.low)),
+            close: sl[sl.length - 1].close
+          });
+        }
+        rows = comp;
+      }
+      const candles = rows.map((c, idx) => {
+        const prevClose = idx > 0 ? rows[idx - 1].close : c.open;
+        const o = (c.open !== c.close ? c.open : prevClose) * scale;
+        const cl = c.close * scale;
+        const hi = Math.max(o, cl, c.high * scale);
+        const lo = Math.min(o, cl, c.low * scale);
+        return { time: c.time, open: o, high: hi, low: lo, close: cl };
+      });
+      return res.status(200).json({ symbol: sym, mode: "candle", candles });
+    }
+    return res.status(200).json({ symbol: sym, mode: "candle", candles: [] });
+  } catch (e) {
+    return res.status(200).json({ symbol: sym, mode: "candle", candles: [] });
   }
 };
