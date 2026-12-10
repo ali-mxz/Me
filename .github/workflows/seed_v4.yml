@@ -1,0 +1,19 @@
+name: Seed Historical Data V4
+
+on:
+  workflow_dispatch:
+
+jobs:
+  seed-v4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run Seed History V4
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: python seed_history_v4.py
